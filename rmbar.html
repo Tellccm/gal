@@ -29,6 +29,32 @@
 #rmbar .bar .hp{color:#a8302a}
 #rmbar .bar .tag{font-size:9.5px;letter-spacing:.2em;color:var(--dim)}
 #rmbar .bar .more{font-size:9.5px;letter-spacing:.24em;color:var(--dim)}
+#rmbar .bar .play{background:transparent;border:1px solid var(--ln);color:var(--dim);
+  font:inherit;font-size:9.5px;letter-spacing:.16em;padding:2px 9px;cursor:pointer}
+#rmbar .bar .play:hover{background:#a8302a;border-color:#a8302a;color:#fff}
+#rmbar .bar .play.on{background:#a8302a;border-color:#a8302a;color:#fff}
+
+/* 演出区：立绘 + 对话框，点开才有 */
+#rmbar .gal{display:none;position:relative;height:440px;margin-top:10px;overflow:hidden;
+  background:#0d0d0c;border:1px solid rgba(120,110,90,.25)}
+#rmbar.playing .gal{display:block}
+#rmbar .gfig{position:absolute;bottom:0;height:94%;display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;transform:translateY(22px);transition:opacity .35s,transform .35s}
+#rmbar .gfig.l{left:2%}
+#rmbar .gfig.r{right:2%}
+#rmbar .gfig img{height:100%;width:auto;display:block}
+#rmbar .gfig.on{opacity:1;transform:translateY(0)}
+#rmbar .gbox{position:absolute;left:3%;right:3%;bottom:3%;min-height:26%;
+  background:rgba(8,8,7,.92);padding:14px 18px 18px;cursor:pointer;
+  border-left:2px solid #a8302a}
+#rmbar .gwho{position:absolute;top:-11px;left:16px;background:#a8302a;color:#fff;
+  font-size:11px;letter-spacing:.2em;padding:2px 12px;display:none}
+#rmbar .gline{color:#f0efe9;font-size:13.5px;line-height:1.85;max-height:120px;overflow-y:auto}
+#rmbar .gnext{position:absolute;right:12px;bottom:4px;color:#c9a227;font-size:10px;opacity:.8}
+#rmbar .gclose{position:absolute;right:10px;top:10px;background:transparent;
+  border:1px solid rgba(255,255,255,.3);color:#ddd;font:inherit;font-size:9px;
+  letter-spacing:.2em;padding:2px 9px;cursor:pointer;z-index:5}
+#rmbar .gclose:hover{background:#a8302a;border-color:#a8302a;color:#fff}
 
 /* 展开：一本手账 */
 #rmbar .sheet{display:none;position:relative;margin-top:10px;
@@ -88,6 +114,7 @@
       <span class="mono time">08:00</span>
       <span class="loc">纯白大厅</span>
       <span class="sp"></span>
+      <button class="play">▸ 演出</button>
       <span class="more">▾</span>
     </div>
     <div class="r2">
@@ -97,6 +124,17 @@
         <span class="mini b"><i id="m2" style="width:100%"></i></span></span>
       <span class="mt"><span class="nm">积分</span><b class="mono" id="pt">10</b></span>
     </div>
+  </div>
+</div>
+
+<div class="gal">
+  <div class="gfig l" data-who="沈念"><img alt=""></div>
+  <div class="gfig r" data-who="林知夏"><img alt=""></div>
+  <button class="gclose">关闭</button>
+  <div class="gbox">
+    <div class="gwho"></div>
+    <div class="gline"></div>
+    <div class="gnext">▼</div>
   </div>
 </div>
 
@@ -238,6 +276,96 @@
       }
     }
   }catch(e){}
+
+  /* ── 演出 ── */
+  var GQ=[], GI=0, GT=null, glines=[];
+  function setFrameH(px){ try{ var f=window.frameElement; if(f) f.style.height=px+'px'; }catch(e){} }
+  function frameH(){ return EL.classList.contains('open') ? 400 :
+                             (EL.classList.contains('playing') ? 76+450 : 76); }
+
+  function parseLines(txt){
+    var cuts=['【密室生存与时间账本】','━━━━━━━━','【人员状态】','【共有积分】','【今日任务'];
+    var cut=-1;
+    for(var i=0;i<cuts.length;i++){var p=(txt||'').indexOf(cuts[i]); if(p>0&&(cut<0||p<cut))cut=p;}
+    var src=(cut>0?txt.slice(0,cut):(txt||'')).replace(/\r/g,'');
+    var out=[];
+    src.split(/\n\s*\n/).forEach(function(p){
+      p=p.trim(); if(!p) return;
+      if(p.charAt(0)==='▸'){ out.push({k:'opt',t:p.replace(/^▸\s*/,'')}); return; }
+      if(p.indexOf('——')===0 && p.slice(-2)==='——'){ out.push({k:'scene',t:p}); return; }
+      var m=p.match(/^【([^】]+)】/);
+      if(m){
+        var w=m[1],e='';var b=w.split('|');
+        if(b.length===2){w=b[0].trim();e=b[1].trim();}
+        out.push({k:'say',w:w,e:e,t:p.replace(/^【[^】]*】/,'')});
+        return;
+      }
+      out.push({k:'nar',t:p});
+    });
+    return out;
+  }
+
+  function galPaint(){
+    var L=glines[GI]; if(!L) return;
+    var line=EL.querySelector('.gline'), who=EL.querySelector('.gwho');
+    if(L.k==='say'){
+      who.style.display='block'; who.textContent=L.w;
+      line.style.color='#f0efe9';
+      if(KEY[L.w]){
+        ['沈念','林知夏'].forEach(function(w){
+          var f=EL.querySelector('.gfig[data-who="'+w+'"]');
+          f.classList.toggle('on', w===L.w);
+          if(w===L.w){
+            var suf=EXPR[L.e]||'calm';
+            f.querySelector('img').src=BASE+KEY[w]+'_'+suf+'.png';
+          }
+        });
+      }
+    } else {
+      who.style.display='none';
+      line.style.color = L.k==='scene' ? '#b6b1a8' : (L.k==='opt' ? '#c9a227' : '#c9c6bf');
+      ['沈念','林知夏'].forEach(function(w){
+        EL.querySelector('.gfig[data-who="'+w+'"]').classList.remove('on');
+      });
+    }
+    line.textContent = L.t;
+    EL.querySelector('.gnext').textContent = (GI+1)+' / '+glines.length;
+  }
+
+  function galOpen(){
+    var txt='';
+    try{ txt = rawText(); }catch(e){}
+    glines = parseLines(txt);
+    if(!glines.length){ glines=[{k:'nar',t:'这条消息没有可演出的内容'}]; }
+    GI=0;
+    EL.classList.add('playing'); EL.classList.remove('open');
+    var gc=EL.querySelector('.gclose');
+  if(gc) gc.addEventListener('click',function(e){e.stopPropagation();galClose();});
+  var pb=EL.querySelector('.play'); if(pb) pb.classList.add('on');
+    setFrameH(76+450);
+    setTimeout(galPaint, 30);
+  }
+  function galClose(){
+    EL.classList.remove('playing');
+    var gc=EL.querySelector('.gclose');
+  if(gc) gc.addEventListener('click',function(e){e.stopPropagation();galClose();});
+  var pb=EL.querySelector('.play'); if(pb) pb.classList.remove('on');
+    setFrameH(frameH());
+  }
+  function rawText(){
+    if(typeof getChatMessages==='function'){
+      var a=getChatMessages(getCurrentMessageId());
+      if(a&&a[0]) return a[0].message||a[0].mes||'';
+    }
+    return '';
+  }
+
+  var gc=EL.querySelector('.gclose');
+  if(gc) gc.addEventListener('click',function(e){e.stopPropagation();galClose();});
+  var pb=EL.querySelector('.play');
+  if(pb) pb.addEventListener('click',function(e){ e.stopPropagation(); galOpen(); });
+  var gb=EL.querySelector('.gbox');
+  if(gb) gb.addEventListener('click',function(){ if(GI<glines.length-1){GI++;galPaint();} });
 
   bar(); sheet();
   setInterval(bar, 2000);
