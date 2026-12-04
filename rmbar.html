@@ -1,20 +1,34 @@
 <div id="rmbar">
 <style>
 #rmbar{font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
-  color:#6f6a60;font-size:10.5px;letter-spacing:.1em;line-height:1}
+  color:#5f5a50;font-size:11px;letter-spacing:.1em;line-height:1;
+  --ln:rgba(128,120,104,.28); --dim:#8a857c; --ink:#2b2822; --pane:rgba(255,255,255,.4)}
+#rmbar.dark{color:#c9c4ba;
+  --ln:rgba(210,200,180,.16); --dim:#8d8880; --ink:#efece4; --pane:rgba(255,255,255,.06)}
 #rmbar *{box-sizing:border-box}
 #rmbar .mono{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums}
 
 /* 一条细线，只有上下两根 1px 边 */
-#rmbar .bar{display:flex;align-items:center;gap:12px;height:26px;padding:0 2px;
-  border-top:1px solid rgba(128,120,104,.22);border-bottom:1px solid rgba(128,120,104,.22);
+#rmbar .bar{display:flex;align-items:center;gap:12px;height:76px;padding:6px 10px 6px 6px;
+  border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);
   cursor:pointer;overflow:hidden;white-space:nowrap}
-#rmbar .bar:hover{color:#2b2822}
+#rmbar .bar .por{width:66px;height:66px;flex:none;position:relative;overflow:hidden;
+  border:1px solid var(--ln);background:var(--pane)}
+#rmbar .bar .por img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+#rmbar .bar .col{display:flex;flex-direction:column;gap:5px;min-width:0}
+#rmbar .bar .r1{display:flex;align-items:center;gap:10px;font-size:10.5px}
+#rmbar .bar .r2{display:flex;align-items:center;gap:14px;font-size:10px;color:var(--dim)}
+#rmbar .bar .mt{display:flex;align-items:center;gap:5px}
+#rmbar .bar .mini{width:64px;height:5px;background:var(--pane);position:relative;overflow:hidden}
+#rmbar .bar .mini i{position:absolute;left:0;top:0;bottom:0;background:#8e2b25;transition:width .5s}
+#rmbar .bar .mini.b i{background:#3a5f8e}
+#rmbar .bar .nm{font-size:9.5px;letter-spacing:.14em;color:var(--dim)}
+#rmbar .bar:hover{opacity:.82}
 #rmbar .bar .sp{flex:1}
-#rmbar .bar b{font-weight:400;color:#2b2822}
+#rmbar .bar b{font-weight:400;color:var(--ink)}
 #rmbar .bar .hp{color:#a8302a}
-#rmbar .bar .tag{font-size:9px;letter-spacing:.2em;color:#9a9280}
-#rmbar .bar .more{font-size:9px;letter-spacing:.24em;color:#9a9280}
+#rmbar .bar .tag{font-size:9.5px;letter-spacing:.2em;color:var(--dim)}
+#rmbar .bar .more{font-size:9.5px;letter-spacing:.24em;color:var(--dim)}
 
 /* 展开：一本手账 */
 #rmbar .sheet{display:none;position:relative;margin-top:10px;
@@ -67,14 +81,23 @@
 </style>
 
 <div class="bar">
-  <span class="tag">入局第</span><b class="mono day">01</b><span class="tag">日</span>
-  <span class="mono time">08:00</span>
-  <span class="loc">纯白大厅</span>
-  <span class="sp"></span>
-  <span>沈念 <b class="mono hp" id="hp1">100</b></span>
-  <span>知夏 <b class="mono hp" id="hp2">100</b></span>
-  <span>积分 <b class="mono" id="pt">10</b></span>
-  <span class="more">▾</span>
+  <div class="por"><img id="barPor" alt=""></div>
+  <div class="col">
+    <div class="r1">
+      <span class="tag">入局第</span><b class="mono day">01</b><span class="tag">日</span>
+      <span class="mono time">08:00</span>
+      <span class="loc">纯白大厅</span>
+      <span class="sp"></span>
+      <span class="more">▾</span>
+    </div>
+    <div class="r2">
+      <span class="mt"><span class="nm">沈念</span><b class="mono hp" id="hp1">100</b>
+        <span class="mini"><i id="m1" style="width:100%"></i></span></span>
+      <span class="mt"><span class="nm">知夏</span><b class="mono hp" id="hp2">100</b>
+        <span class="mini b"><i id="m2" style="width:100%"></i></span></span>
+      <span class="mt"><span class="nm">积分</span><b class="mono" id="pt">10</b></span>
+    </div>
+  </div>
 </div>
 
 <div class="sheet">
@@ -106,6 +129,19 @@
   var GD=[[80,'固守'],[60,'动摇'],[40,'裂开'],[20,'摇摇欲坠'],[0,'崩']];
   var cur='沈念';
 
+  // 跟随酒馆主题：取父页面背景色亮度
+  try{
+    var pd=window.parent.document;
+    var bg=getComputedStyle(pd.body).backgroundColor||getComputedStyle(pd.documentElement).backgroundColor;
+    var m=bg.match(/\d+/g);
+    var dark = pd.body.classList.contains('dark');
+    if(m && m.length>=3){
+      var lum=(+m[0]*0.299 + +m[1]*0.587 + +m[2]*0.114);
+      if(lum < 120) dark = true;
+      if(lum > 180) dark = false;
+    }
+    if(dark) EL.classList.add('dark');
+  }catch(e){}
   function data(){
     try{
       if(typeof getAllVariables==='function'){
@@ -119,11 +155,31 @@
   function pick(o,p,d){try{var c=o;p.split('.').forEach(function(k){c=c[k]});return (c===undefined||c===null)?d:c;}catch(e){return d;}}
   function grade(v,t){for(var i=0;i<t.length;i++){if(v>=t[i][0])return t[i][1];}return t[t.length-1][1];}
 
+  var EXPR={'平静':'calm','微笑':'smile','羞怯':'blush','慌乱':'panic','隐忍':'thinking',
+    '失神':'sleepy','哭':'cry','怒':'angry','空洞':'despair','开心':'laugh','微笑2':'shysmile',
+    '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
+    '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
+
+  // 收起条上的头像跟着「当前角色」的表情走
+  function headOf(who){
+    var D=data(), d=pick(D,who,{})||{};
+    var e=pick(d,'表情','平静');
+    var suf=EXPR[e]||'calm';
+    document.getElementById('barPor').src=BASE+KEY[who]+'_'+suf+'.png';
+  }
+
   function bar(){
     var D=data();
-    document.getElementById('hp1').textContent=pick(D,'沈念.血量',100);
-    document.getElementById('hp2').textContent=pick(D,'林知夏.血量',100);
+    var h1=+pick(D,'沈念.血量',100), h2=+pick(D,'林知夏.血量',100);
+    document.getElementById('hp1').textContent=h1;
+    document.getElementById('hp2').textContent=h2;
+    document.getElementById('m1').style.width=Math.max(0,Math.min(100,h1))+'%';
+    document.getElementById('m2').style.width=Math.max(0,Math.min(100,h2))+'%';
     document.getElementById('pt').textContent=pick(D,'积分.共有',10);
+    document.querySelector('.day').textContent=pick(D,'世界.入局日',1);
+    document.querySelector('.time').textContent=pick(D,'世界.时刻','08:00');
+    document.querySelector('.loc').textContent=pick(D,'世界.地点','纯白大厅');
+    headOf(cur);
   }
 
   function sheet(){
@@ -132,7 +188,8 @@
         ar=pick(d,'情动',0),rs=pick(d,'防线',100),stg=pick(d,'阶段',1);
     document.getElementById('sw').textContent=cur;
     document.getElementById('ss').textContent=META[cur];
-    document.getElementById('por').src=BASE+KEY[cur]+'_calm.png';
+    var _e=pick(d,'表情','平静');
+    document.getElementById('por').src=BASE+KEY[cur]+'_'+(EXPR[_e]||'calm')+'.png';
     function row(n,v,pct,note,isHp){
       return '<div class="g'+(isHp?' hp':'')+'"><div class="lb"><span>'+n+'</span>'
         +(note?'<em>'+note+'</em>':'')+'<b class="mono">'+(+v).toFixed(1)+'</b></div>'
@@ -162,7 +219,7 @@
     // 让 iframe 自己长高，交给酒馆助手的高度监听
     try{
       var f=window.frameElement;
-      if(f) f.style.height = on ? '360px' : '26px';
+      if(f) f.style.height = on ? '400px' : '76px';
     }catch(e){}
   }
 
