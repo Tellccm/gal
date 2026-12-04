@@ -17,12 +17,15 @@
 #gal-root .hud .sp{width:10px}
 
 /* ── 旁白：直接浮在画面上，没有框 ── */
-#gal-root .nar{position:absolute;left:7%;right:7%;top:11%;
-  color:#efece4;font-size:16px;line-height:2.1;letter-spacing:.04em;
+#gal-root .nar{position:absolute;left:12%;right:12%;top:15%;
+  color:#efece4;font-size:15.5px;line-height:2.05;letter-spacing:.05em;
+  white-space:pre-wrap;word-break:break-word;
+  max-height:56%;overflow-y:auto;
   text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);
   animation:narIn .4s ease both}
-#gal-root .nar.scene{color:#c9a227;letter-spacing:.3em;font-size:13px;text-align:center;top:8%}
-#gal-root .nar.sys{color:#c9a227;letter-spacing:.22em;font-size:14px;text-align:center;top:16%}
+#gal-root .nar::-webkit-scrollbar{width:0}
+#gal-root .nar.scene{color:#c9a227;letter-spacing:.3em;font-size:13px;text-align:center;top:9%}
+#gal-root .nar.sys{color:#c9a227;letter-spacing:.22em;font-size:14px;text-align:center;top:16%;left:8%;right:8%}
 #gal-root .nar.opt{color:#d8d5cc;padding-left:1.2em;text-indent:-1.2em}
 @keyframes narIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
@@ -100,7 +103,12 @@
     for(var k=0;k<cuts.length;k++){var p=(txt||'').indexOf(cuts[k]); if(p>0&&(cut<0||p<cut))cut=p;}
     var src=(cut>0?txt.slice(0,cut):(txt||'')).replace(/\r/g,'');
     var out=[];
-    src.split(/\n\s*\n/).forEach(function(p){
+    var parts = src.split(/\n\s*\n/).map(function(x){return x.trim()}).filter(Boolean);
+    // 只有一段但它内部有换行 → 按单行切
+    if(parts.length <= 1 && /\n/.test(src)){
+      parts = src.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
+    }
+    parts.forEach(function(p){
       p=p.trim(); if(!p) return;
       if(p.indexOf('——')===0 && p.slice(-2)==='——'){ out.push({k:'scene',t:p}); return; }
       if(p.charAt(0)==='『'){ out.push({k:'sys',t:p}); return; }
@@ -159,6 +167,7 @@
       nar.style.animation='none'; void nar.offsetWidth; nar.style.animation='';
     }
 
+    nar.scrollTop = 0;
     R.querySelector('.cnt').textContent=(i+1)+' / '+beats.length;
     R.querySelector('.track i').style.width=((i+1)/beats.length*100).toFixed(1)+'%';
     R.querySelector('.next').textContent = (i<beats.length-1) ? '▼' : 'END';
