@@ -1,0 +1,189 @@
+<div id="rmbar">
+<style>
+#rmbar{font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  color:#6f6a60;font-size:10.5px;letter-spacing:.1em;line-height:1}
+#rmbar *{box-sizing:border-box}
+#rmbar .mono{font-family:"Cascadia Mono",Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+/* 一条细线，只有上下两根 1px 边 */
+#rmbar .bar{display:flex;align-items:center;gap:12px;height:26px;padding:0 2px;
+  border-top:1px solid rgba(128,120,104,.22);border-bottom:1px solid rgba(128,120,104,.22);
+  cursor:pointer;overflow:hidden;white-space:nowrap}
+#rmbar .bar:hover{color:#2b2822}
+#rmbar .bar .sp{flex:1}
+#rmbar .bar b{font-weight:400;color:#2b2822}
+#rmbar .bar .hp{color:#a8302a}
+#rmbar .bar .tag{font-size:9px;letter-spacing:.2em;color:#9a9280}
+#rmbar .bar .more{font-size:9px;letter-spacing:.24em;color:#9a9280}
+
+/* 展开：一本手账 */
+#rmbar .sheet{display:none;position:relative;margin-top:10px;
+  background:repeating-linear-gradient(0deg, transparent 0 27px, rgba(60,50,30,.06) 27px 28px),
+    linear-gradient(160deg,#fbf9f2 0%,#f4f0e4 60%,#ece6d6 100%);
+  border:1px solid rgba(120,110,90,.25);
+  box-shadow:0 8px 28px rgba(60,50,35,.16);
+  padding:14px 16px 14px 34px;color:#2b2822;
+  animation:rmIn .26s cubic-bezier(.22,1,.36,1) both}
+@keyframes rmIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+#rmbar.open .sheet{display:block}
+#rmbar .sheet .rings{position:absolute;left:6px;top:0;bottom:0;width:20px;display:flex;
+  flex-direction:column;justify-content:space-evenly;align-items:center}
+#rmbar .sheet .rings i{display:block;width:15px;height:9px;border-radius:4px;
+  background:linear-gradient(180deg,#9a978d,#5d5a52 45%,#b9b6ac 60%,#77746c);opacity:.8}
+#rmbar .sheet .head{display:flex;align-items:flex-end;gap:10px;margin-bottom:10px;
+  padding-bottom:7px;border-bottom:1px solid rgba(90,80,60,.18)}
+#rmbar .sheet h2{font-size:19px;letter-spacing:.3em;font-weight:600}
+#rmbar .sheet .w{font-size:14px;letter-spacing:.26em;padding-bottom:1px}
+#rmbar .sheet .sub{font-size:8.5px;letter-spacing:.2em;color:#8d8574;padding-bottom:3px}
+#rmbar .sheet .sp2{flex:1}
+#rmbar .sheet .sw{background:transparent;border:1px solid rgba(90,80,60,.3);color:#5c5546;
+  font:inherit;font-size:9px;letter-spacing:.12em;padding:2px 7px;cursor:pointer;margin-left:4px}
+#rmbar .sheet .sw.on{background:#1d1b17;color:#f2eee2;border-color:#1d1b17}
+#rmbar .sheet .grid{display:grid;grid-template-columns:200px 1fr 150px;gap:14px}
+#rmbar .sheet .gl{display:flex;flex-direction:column;gap:12px}
+#rmbar .sheet .g .lb{display:flex;justify-content:space-between;align-items:baseline;
+  font-size:9px;letter-spacing:.18em;color:#6b6355;margin-bottom:3px}
+#rmbar .sheet .g .lb b{font-size:12.5px;color:#2b2822;font-weight:400}
+#rmbar .sheet .g .lb em{font-style:normal;font-size:8px;color:#9a9280;margin-left:5px}
+#rmbar .sheet .tr{height:13px;background:rgba(255,255,255,.55);border:1px solid rgba(90,80,60,.26);
+  position:relative;overflow:hidden}
+#rmbar .sheet .tr i{position:absolute;left:0;top:0;bottom:0;
+  background:repeating-linear-gradient(135deg,rgba(60,52,38,.55) 0 4px,rgba(60,52,38,.4) 4px 8px)}
+#rmbar .sheet .g.hp .tr i{background:repeating-linear-gradient(135deg,rgba(150,45,35,.75) 0 4px,rgba(150,45,35,.58) 4px 8px)}
+#rmbar .sheet .g.hp .lb b,#rmbar .sheet .g.hp .lb span{color:#8e2b25}
+#rmbar .sheet .notes{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-content:start}
+#rmbar .sheet .note{position:relative;background:#fffdf6;border:1px solid rgba(120,110,90,.2);
+  box-shadow:0 4px 12px rgba(80,70,50,.14);padding:7px 9px 8px}
+#rmbar .sheet .note::before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(-2deg);
+  width:36px;height:12px;background:rgba(214,196,140,.5)}
+#rmbar .sheet .note h3{font-size:8px;letter-spacing:.24em;color:#8d8574;font-weight:400;
+  padding-bottom:3px;margin-bottom:4px;border-bottom:1px dashed rgba(120,110,90,.28)}
+#rmbar .sheet .rw{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#4a4438;line-height:1.8}
+#rmbar .sheet .rw s{text-decoration:none;color:#8d8574}
+#rmbar .sheet .rw b{font-weight:400;color:#2b2822}
+#rmbar .sheet .por{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(235,228,210,.3));
+  border:1px solid rgba(120,110,90,.2);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#rmbar .sheet .por img{height:96%;width:auto;display:block;max-width:100%}
+</style>
+
+<div class="bar">
+  <span class="tag">入局第</span><b class="mono day">01</b><span class="tag">日</span>
+  <span class="mono time">08:00</span>
+  <span class="loc">纯白大厅</span>
+  <span class="sp"></span>
+  <span>沈念 <b class="mono hp" id="hp1">100</b></span>
+  <span>知夏 <b class="mono hp" id="hp2">100</b></span>
+  <span>积分 <b class="mono" id="pt">10</b></span>
+  <span class="more">▾</span>
+</div>
+
+<div class="sheet">
+  <div class="rings"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="head">
+    <h2>STATUS</h2>
+    <span class="w" id="sw">沈念</span>
+    <span class="sub" id="ss">19 · 大一 · 常驻受验</span>
+    <span class="sp2"></span>
+    <button class="sw on" data-c="沈念">沈念</button>
+    <button class="sw" data-c="林知夏">林知夏</button>
+  </div>
+  <div class="grid">
+    <div class="gl" id="gl"></div>
+    <div class="notes" id="nt"></div>
+    <div class="por"><img id="por" alt=""></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var EL=document.getElementById('rmbar');
+  var BASE=(location.protocol==='file:')?'tachie/':'https://testingcf.jsdelivr.net/gh/Tellccm/gal@main/gal-tachie/';
+  var KEY={'沈念':'shen','林知夏':'zhi'};
+  var META={'沈念':'19 · 大一 · 常驻受验','林知夏':'18 · 准大学生 · 常驻受验'};
+  var GT=[[85,'托付'],[65,'依赖'],[45,'松动'],[25,'戒备'],[0,'陌生']];
+  var GS=[[85,'煎熬'],[65,'难堪'],[45,'羞窘'],[20,'平静'],[0,'麻木']];
+  var GA=[[85,'失守'],[65,'临界'],[40,'难耐'],[15,'微动'],[0,'平静']];
+  var GD=[[80,'固守'],[60,'动摇'],[40,'裂开'],[20,'摇摇欲坠'],[0,'崩']];
+  var cur='沈念';
+
+  function data(){
+    try{
+      if(typeof getAllVariables==='function'){
+        var v=getAllVariables()||{};var sd=v.stat_data||v;
+        if(Array.isArray(sd))sd=sd[0]||{};
+        return sd||{};
+      }
+    }catch(e){}
+    return {};
+  }
+  function pick(o,p,d){try{var c=o;p.split('.').forEach(function(k){c=c[k]});return (c===undefined||c===null)?d:c;}catch(e){return d;}}
+  function grade(v,t){for(var i=0;i<t.length;i++){if(v>=t[i][0])return t[i][1];}return t[t.length-1][1];}
+
+  function bar(){
+    var D=data();
+    document.getElementById('hp1').textContent=pick(D,'沈念.血量',100);
+    document.getElementById('hp2').textContent=pick(D,'林知夏.血量',100);
+    document.getElementById('pt').textContent=pick(D,'积分.共有',10);
+  }
+
+  function sheet(){
+    var D=data(), d=pick(D,cur,{})||{};
+    var hp=pick(d,'血量',100),tr=pick(d,'信赖',0),sh=pick(d,'羞耻',0),
+        ar=pick(d,'情动',0),rs=pick(d,'防线',100),stg=pick(d,'阶段',1);
+    document.getElementById('sw').textContent=cur;
+    document.getElementById('ss').textContent=META[cur];
+    document.getElementById('por').src=BASE+KEY[cur]+'_calm.png';
+    function row(n,v,pct,note,isHp){
+      return '<div class="g'+(isHp?' hp':'')+'"><div class="lb"><span>'+n+'</span>'
+        +(note?'<em>'+note+'</em>':'')+'<b class="mono">'+(+v).toFixed(1)+'</b></div>'
+        +'<div class="tr"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div></div>';
+    }
+    document.getElementById('gl').innerHTML=
+      row('血量',hp,hp,'',true)+row('信赖',tr,tr,grade(tr,GT))+row('羞耻',sh,sh,grade(sh,GS))
+      +row('情动',ar,ar,grade(ar,GA))+row('防线',rs,rs,grade(rs,GD));
+    function line(k,v){var big=(typeof v==='string'&&v.length>10);
+      return '<div class="rw"><span>'+k+'</span>'+(big?'<s>'+v+'</s>':'<b>'+v+'</b>')+'</div>';}
+    document.getElementById('nt').innerHTML=
+      '<div class="note"><h3>身 体</h3>'+line('饱腹',pick(d,'饱腹','微饿'))+line('体力',pick(d,'体力','充沛'))
+        +line('衣着',pick(d,'衣着','完好'))+line('伤势',(pick(d,'伤势',[])||[]).length?pick(d,'伤势',[]).join('、'):'无')+'</div>'
+      +'<div class="note"><h3>称 谓</h3>'+line('她叫你',pick(d,'称呼','—'))
+        +line('阶段','Ⅰ Ⅱ Ⅲ Ⅳ'.split(' ')[Math.max(0,Math.min(3,stg-1))])
+        +line('表情',pick(d,'表情','平静'))+'</div>'
+      +'<div class="note" style="grid-column:1/-1"><h3>心 境</h3>'
+        +line('她对你',grade(tr,GT)+'，'+(tr>=60?'肯把后背交给你':'还留着一层礼数'))+'</div>';
+    Array.prototype.forEach.call(EL.querySelectorAll('.sw'),function(b){b.classList.toggle('on',b.dataset.c===cur);});
+  }
+
+  function toggle(open){
+    var on = (open===undefined) ? !EL.classList.contains('open') : open;
+    EL.classList.toggle('open', on);
+    EL.querySelector('.more').textContent = on ? '▴' : '▾';
+    if(on) sheet();
+    // 让 iframe 自己长高，交给酒馆助手的高度监听
+    try{
+      var f=window.frameElement;
+      if(f) f.style.height = on ? '360px' : '26px';
+    }catch(e){}
+  }
+
+  EL.querySelector('.bar').addEventListener('click',function(){ toggle(); });
+  Array.prototype.forEach.call(EL.querySelectorAll('.sw'),function(b){
+    b.addEventListener('click',function(e){e.stopPropagation();cur=b.dataset.c;sheet();});
+  });
+
+  // 只有最新楼层显示，历史楼层高度压到 0
+  try{
+    if(typeof getCurrentMessageId==='function' && typeof getLastMessageId==='function'){
+      if(getCurrentMessageId() < getLastMessageId()){
+        EL.style.display='none';
+        try{ if(window.frameElement) window.frameElement.style.height='0px'; }catch(e){}
+        return;
+      }
+    }
+  }catch(e){}
+
+  bar(); sheet();
+  setInterval(bar, 2000);
+})();
+</script>
+</div>
