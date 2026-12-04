@@ -98,6 +98,24 @@
 #gal-root .panel .pp{display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 #gal-root .panel .pp img{height:96%;width:auto;display:block}
 
+/* ── 选项层：走到末尾才出现 ── */
+#gal-root .choice{position:absolute;inset:0;z-index:14;display:none;
+  background:linear-gradient(180deg,rgba(8,8,7,.55),rgba(8,8,7,.86));
+  flex-direction:column;justify-content:center;gap:10px;padding:0 8%}
+#gal-root .choice.on{display:flex;animation:chIn .26s ease both}
+@keyframes chIn{from{opacity:0}to{opacity:1}}
+#gal-root .choice .qt{color:#c9a227;font-size:11px;letter-spacing:.3em;
+  text-align:center;margin-bottom:6px;opacity:.9}
+#gal-root .choice .op{background:rgba(20,18,16,.9);border:1px solid rgba(255,255,255,.18);
+  border-left:3px solid #a8302a;color:#efece4;font:inherit;font-size:14px;line-height:1.6;
+  letter-spacing:.03em;padding:13px 18px;cursor:pointer;text-align:left;
+  transition:background .16s,border-color .16s,transform .16s;
+  animation:opIn .3s cubic-bezier(.22,1,.36,1) both}
+@keyframes opIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+#gal-root .choice .op:hover{background:#a8302a;border-color:#a8302a;transform:translateX(6px)}
+#gal-root .choice .op:disabled{opacity:.5;cursor:default;transform:none}
+#gal-root .choice .hint{color:#8d8880;font-size:10px;letter-spacing:.2em;text-align:center;margin-top:8px}
+
 /* 底部进度：细线 */
 #gal-root .track{flex:none;height:2px;background:rgba(255,255,255,.08);position:relative}
 #gal-root .track i{position:absolute;left:0;top:0;bottom:0;background:#a8302a;transition:width .3s}
@@ -116,6 +134,12 @@
   <div class="fig l" data-who="沈念"><img alt=""></div>
   <div class="fig r" data-who="林知夏"><img alt=""></div>
   <div class="nar"></div>
+  <div class="choice">
+    <div class="qt">— 你 要 怎 么 做 —</div>
+    <div class="ol"></div>
+    <div class="hint">选择后自动送出</div>
+  </div>
+
   <div class="panel">
     <div class="ph">
       <span class="pt">STATUS</span>
@@ -150,7 +174,7 @@
     '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
     '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
   var KEY={'沈念':'shen','林知夏':'zhi'};
-  var beats=[], i=0, RAW_LEN=0;
+  var beats=[], i=0, RAW_LEN=0, OPTS=[];
 
   function parse(txt){
     var cuts=['【密室生存与时间账本】','━━━━━━━━','【人员状态】','【共有积分】','【今日任务'];
@@ -192,10 +216,15 @@
     return out;
   }
 
-  // 把逐段切成「块」：连续的旁白合并，台词单独一块
+  // 把逐段切成「块」：连续的旁白合并，台词单独一块，选项抽出来单独放
   function chunkify(list){
     var out=[], buf=[];
     list.forEach(function(b){
+      if(b.k==='opt'){
+        OPTS.push(b.t.replace(/^▸\s*/,''));
+        if(buf.length){ out.push({k:'nar',items:buf}); buf=[]; }
+        return;
+      }
       if(b.k==='say'){
         if(buf.length){ out.push({k:'nar',items:buf}); buf=[]; }
         out.push({k:'say',w:b.w,e:b.e,t:b.t});
@@ -335,17 +364,65 @@
     hudEl.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
   }
 
+
+  function showChoices(){
+    if(!OPTS.length) return false;
+    var ol=CHOICE.querySelector('.ol');
+    ol.innerHTML='';
+    OPTS.forEach(function(txt,idx){
+      var b=document.createElement('button');
+      b.className='op';
+      b.style.animationDelay=(idx*70)+'ms';
+      b.textContent=txt;
+      b.addEventListener('click',function(e){
+        e.stopPropagation();
+        sendChoice(txt, b);
+      });
+      ol.appendChild(b);
+    });
+    CHOICE.classList.add('on');
+    return true;
+  }
+  function hideChoices(){ CHOICE.classList.remove('on'); }
+
+  function sendChoice(txt, btn){
+    // 防连点
+    Array.prototype.forEach.call(CHOICE.querySelectorAll('.op'),function(b){ b.disabled=true; });
+    var done=function(){ hideChoices(); };
+    try{
+      if(typeof createChatMessages==='function'){
+        createChatMessages([{role:'user', content:txt}]).then(function(){
+          if(typeof triggerSlash==='function') return triggerSlash('/trigger');
+        }).then(done).catch(done);
+        return;
+      }
+    }catch(e){ console.warn('[gal] 发送失败', e); }
+    // 退路：写进输入框再触发
+    try{
+      var ta=window.parent.document.getElementById('send_textarea');
+      if(ta){ ta.value=txt; ta.dispatchEvent(new Event('input',{bubbles:true})); }
+      if(typeof triggerSlash==='function') triggerSlash('/trigger');
+      done();
+    }catch(e){ done(); }
+  }
+
   R.querySelector('.stage').addEventListener('click',function(){
+    if(CHOICE.classList.contains('on')) return;   // 选项层开着时不翻页
     if(i<beats.length-1){ i++; paint(); }
     else {
-      // 已到末尾
-      var nx=R.querySelector('.next');
-      if(nx){ nx.textContent='已到末尾'; nx.style.color='#7d786f'; }
+      // 到末尾：有选项就弹，没有就提示
+      if(!showChoices()){
+        var nx=R.querySelector('.next');
+        if(nx){ nx.textContent='已到末尾'; nx.style.color='#7d786f'; }
+      }
     }
   });
 
+  function hideChoices(){ if(CHOICE) CHOICE.classList.remove('on'); }
+
   function setData(text){
     RAW_LEN=String(text||'').length;
+    OPTS=[]; hideChoices();
     beats=chunkify(parse(text)); i=0;
     try{ console.log('[gal] 原文', RAW_LEN, '字 ->', beats.length, '块'); }catch(e){}
     if(!beats.length){
@@ -355,6 +432,8 @@
     }
     paint();
   }
+
+  CHOICE = R.querySelector('.choice');
 
   // 先钉死 iframe 高度，避免 100% 在内容撑开的 iframe 里塌成 0
   try{ if(window.frameElement){ window.frameElement.style.height='460px'; } }catch(e){}
