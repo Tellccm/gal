@@ -9,7 +9,7 @@
 #gal-root .stage{position:relative;flex:1;min-height:0;cursor:pointer;height:calc(460px - 2px)}
 
 /* 状态条：浮在左上，不占位，不挡正文 */
-#gal-root .hud{position:absolute;left:0;top:0;z-index:8;display:flex;align-items:center;gap:11px;
+#gal-root .hud{position:absolute;left:0;top:0;z-index:8;cursor:pointer;display:flex;align-items:center;gap:11px;
   padding:7px 14px 9px;font-size:10px;letter-spacing:.13em;color:#a9a49a;pointer-events:auto;
   background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0))}
 #gal-root .hud b{font-weight:400;color:#e2ddd2;font-family:"Cascadia Mono",Consolas,monospace}
@@ -64,6 +64,40 @@
 #gal-root .cnt{position:absolute;left:14px;bottom:5px;color:#7d786f;font-size:9px;
   font-family:monospace;letter-spacing:.1em}
 
+/* ── 状态面板：点 HUD 展开 ── */
+#gal-root .panel{position:absolute;inset:0;z-index:20;display:none;
+  background:rgba(10,10,9,.94);padding:16px 20px;color:#e8e5dd;cursor:default}
+#gal-root .panel.on{display:block;animation:panIn .22s ease both}
+@keyframes panIn{from{opacity:0}to{opacity:1}}
+#gal-root .panel .ph{display:flex;align-items:center;gap:12px;margin-bottom:12px;
+  padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.12)}
+#gal-root .panel .pt{font-size:15px;letter-spacing:.3em;color:#c9a227}
+#gal-root .panel .sp3{flex:1}
+#gal-root .panel .pw{background:transparent;border:1px solid rgba(255,255,255,.2);
+  color:#b8b3a8;font:inherit;font-size:9.5px;letter-spacing:.12em;padding:2px 9px;cursor:pointer}
+#gal-root .panel .pw.on{background:#a8302a;border-color:#a8302a;color:#fff}
+#gal-root .panel .pc{background:transparent;border:1px solid rgba(255,255,255,.2);
+  color:#b8b3a8;font:inherit;font-size:9.5px;letter-spacing:.12em;padding:2px 9px;cursor:pointer}
+#gal-root .panel .pb{display:grid;grid-template-columns:1fr 1fr 150px;gap:16px;height:calc(100% - 46px)}
+#gal-root .panel .pg{display:flex;flex-direction:column;gap:11px}
+#gal-root .panel .gp .lb{display:flex;justify-content:space-between;align-items:baseline;
+  font-size:9.5px;letter-spacing:.16em;color:#8d8880;margin-bottom:3px}
+#gal-root .panel .gp .lb b{font-size:13px;color:#efece4;font-weight:400;
+  font-family:"Cascadia Mono",Consolas,monospace}
+#gal-root .panel .gp .lb em{font-style:normal;font-size:8.5px;color:#7d786f;margin-left:5px}
+#gal-root .panel .tp{height:13px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+#gal-root .panel .tp i{position:absolute;left:0;top:0;bottom:0;
+  background:repeating-linear-gradient(135deg,rgba(200,190,170,.5) 0 4px,rgba(200,190,170,.32) 4px 8px)}
+#gal-root .panel .gp.hp .tp i{background:repeating-linear-gradient(135deg,rgba(190,70,58,.8) 0 4px,rgba(190,70,58,.6) 4px 8px)}
+#gal-root .panel .gp.hp .lb b{color:#c9564a}
+#gal-root .panel .pn{display:flex;flex-direction:column;gap:8px}
+#gal-root .panel .nt{background:rgba(255,255,255,.05);border-left:2px solid rgba(201,162,39,.5);padding:7px 10px}
+#gal-root .panel .nt h4{font-size:8.5px;letter-spacing:.24em;color:#8d8880;font-weight:400;margin:0 0 5px}
+#gal-root .panel .rw{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#c9c4ba;line-height:1.75}
+#gal-root .panel .rw b{font-weight:400;color:#efece4}
+#gal-root .panel .pp{display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#gal-root .panel .pp img{height:96%;width:auto;display:block}
+
 /* 底部进度：细线 */
 #gal-root .track{flex:none;height:2px;background:rgba(255,255,255,.08);position:relative}
 #gal-root .track i{position:absolute;left:0;top:0;bottom:0;background:#a8302a;transition:width .3s}
@@ -82,6 +116,22 @@
   <div class="fig l" data-who="沈念"><img alt=""></div>
   <div class="fig r" data-who="林知夏"><img alt=""></div>
   <div class="nar"></div>
+  <div class="panel">
+    <div class="ph">
+      <span class="pt">STATUS</span>
+      <span class="pwn" style="font-size:13px;letter-spacing:.24em">沈念</span>
+      <span class="sp3"></span>
+      <button class="pw on" data-w="沈念">沈念</button>
+      <button class="pw" data-w="林知夏">林知夏</button>
+      <button class="pc">CLOSE</button>
+    </div>
+    <div class="pb">
+      <div class="pg"></div>
+      <div class="pn"></div>
+      <div class="pp"><img alt=""></div>
+    </div>
+  </div>
+
   <div class="box">
     <div class="who"></div>
     <div class="line"></div>
@@ -211,10 +261,64 @@
   }
   hud(); setInterval(hud, 2500);
 
+  /* ── 状态面板 ── */
+  var pnWho='沈念';
+  function gv(path, dflt){
+    try{
+      if(typeof getAllVariables!=='function') return dflt;
+      var v=getAllVariables()||{}, D=v.stat_data||v;
+      if(Array.isArray(D)) D=D[0]||{};
+      var c=D; path.split('.').forEach(function(k){c=c[k]});
+      return (c===undefined||c===null)?dflt:c;
+    }catch(e){return dflt;}
+  }
+  var GT=[[85,'托付'],[65,'依赖'],[45,'松动'],[25,'戒备'],[0,'陌生']];
+  var GS=[[85,'煎熬'],[65,'难堪'],[45,'羞窘'],[20,'平静'],[0,'麻木']];
+  var GA=[[85,'失守'],[65,'临界'],[40,'难耐'],[15,'微动'],[0,'平静']];
+  var GD=[[80,'固守'],[60,'动摇'],[40,'裂开'],[20,'摇摇欲坠'],[0,'崩']];
+  function gd(v,t){for(var i=0;i<t.length;i++){if(v>=t[i][0])return t[i][1];}return t[t.length-1][1];}
+
+  function renderPanel(){
+    var hp=+gv(pnWho+'.血量',100), tr=+gv(pnWho+'.信赖',0), sh=+gv(pnWho+'.羞耻',0),
+        ar=+gv(pnWho+'.情动',0), rs=+gv(pnWho+'.防线',100), stg=+gv(pnWho+'.阶段',1);
+    function row(n,v,pct,note,isHp){
+      return '<div class="gp'+(isHp?' hp':'')+'"><div class="lb"><span>'+n+'</span>'
+        +(note?'<em>'+note+'</em>':'')+'<b>'+(+v).toFixed(1)+'</b></div>'
+        +'<div class="tp"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div></div>';
+    }
+    R.querySelector('.panel .pg').innerHTML =
+      row('血量',hp,hp,'',true)+row('信赖',tr,tr,gd(tr,GT))+row('羞耻',sh,sh,gd(sh,GS))
+      +row('情动',ar,ar,gd(ar,GA))+row('防线',rs,rs,gd(rs,GD));
+    function line(k,v){var big=(typeof v==='string'&&v.length>10);
+      return '<div class="rw"><span>'+k+'</span>'+(big?'<span>'+v+'</span>':'<b>'+v+'</b>')+'</div>';}
+    var inj=gv(pnWho+'.伤势',[])||[];
+    R.querySelector('.panel .pn').innerHTML =
+      '<div class="nt"><h4>身 体</h4>'+line('饱腹',gv(pnWho+'.饱腹','微饿'))+line('体力',gv(pnWho+'.体力','充沛'))
+        +line('衣着',gv(pnWho+'.衣着','完好'))+line('伤势',inj.length?inj.join('、'):'无')+'</div>'
+      +'<div class="nt"><h4>称 谓</h4>'+line('她叫你',gv(pnWho+'.称呼','—'))
+        +line('阶段','Ⅰ Ⅱ Ⅲ Ⅳ'.split(' ')[Math.max(0,Math.min(3,stg-1))])
+        +line('表情',gv(pnWho+'.表情','平静'))+'</div>';
+    var e=gv(pnWho+'.表情','平静');
+    R.querySelector('.panel .pp img').src=BASE+KEY[pnWho]+'_'+(EXPR[e]||'calm')+'.png';
+    Array.prototype.forEach.call(R.querySelectorAll('.panel .pw'),function(b){
+      b.classList.toggle('on', b.dataset.w===pnWho);
+    });
+  }
+  function panelOpen(){
+    R.querySelector('.panel').classList.add('on');
+    renderPanel();
+  }
+  function panelClose(){ R.querySelector('.panel').classList.remove('on'); }
+  Array.prototype.forEach.call(R.querySelectorAll('.panel .pw'),function(b){
+    b.addEventListener('click',function(e){e.stopPropagation();pnWho=b.dataset.w;renderPanel();});
+  });
+  var pcBtn=R.querySelector('.panel .pc');
+  if(pcBtn) pcBtn.addEventListener('click',function(e){e.stopPropagation();panelClose();});
+
   // 状态条上的点击不当作翻页
   var hudEl=R.querySelector('.hud');
   if(hudEl){
-    hudEl.addEventListener('click',function(e){ e.stopPropagation(); });
+    hudEl.addEventListener('click',function(e){ e.stopPropagation(); panelOpen(); });
     hudEl.addEventListener('mousedown',function(e){ e.stopPropagation(); });
     hudEl.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
   }
