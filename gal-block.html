@@ -1,146 +1,236 @@
 <div id="gal-root">
 <style>
 *{box-sizing:border-box}
-/* 一整层透明演出层：平时什么都不显示 */
-#gal-root{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;
-  background:transparent;overflow:hidden;user-select:none;z-index:400;
+/* 无背景：这一层完全透明，透出下面的酒馆底色 */
+#gal-root{position:relative;width:100%;height:100%;background:transparent;overflow:hidden;
+  user-select:none;display:flex;flex-direction:column;pointer-events:auto;
   font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 
-/* 立绘：只贴左右下沿，中间留给文字 */
-#gal-root .fig{position:absolute;bottom:0;height:74vh;display:flex;align-items:flex-end;
-  justify-content:center;opacity:0;transform:translateY(34px) scale(.985);
-  transition:opacity .42s cubic-bezier(.22,1,.36,1),transform .42s cubic-bezier(.22,1,.36,1);
-  will-change:opacity,transform;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
-#gal-root .fig.l{left:-1.5vw;width:27vw}
-#gal-root .fig.r{right:-1.5vw;width:27vw}
-#gal-root .fig img{height:100%;width:auto;display:block}
+#gal-root .stage{position:relative;flex:1;min-height:0;cursor:pointer}
 
-/* 冒出来 */
-#gal-root .fig.show{opacity:1;transform:translateY(0) scale(1)}
-/* 说话时轻微前倾抬起 */
-#gal-root .fig.speak{height:77vh}
-/* 开口瞬间的弹跳 */
+/* 状态条：浮在左上，不占位，不挡正文 */
+#gal-root .hud{position:absolute;left:0;top:0;z-index:8;display:flex;align-items:center;gap:11px;
+  padding:7px 14px 9px;font-size:10px;letter-spacing:.13em;color:#a9a49a;pointer-events:auto;
+  background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0))}
+#gal-root .hud b{font-weight:400;color:#e2ddd2;font-family:"Cascadia Mono",Consolas,monospace}
+#gal-root .hud .hp{color:#c9564a}
+#gal-root .hud .sp{width:10px}
+
+/* ── 旁白：直接浮在画面上，没有框 ── */
+#gal-root .nar{position:absolute;left:7%;right:7%;top:11%;
+  color:#efece4;font-size:16px;line-height:2.1;letter-spacing:.04em;
+  text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);
+  animation:narIn .4s ease both}
+#gal-root .nar.scene{color:#c9a227;letter-spacing:.3em;font-size:13px;text-align:center;top:8%}
+#gal-root .nar.sys{color:#c9a227;letter-spacing:.22em;font-size:14px;text-align:center;top:16%}
+#gal-root .nar.opt{color:#d8d5cc;padding-left:1.2em;text-indent:-1.2em}
+@keyframes narIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── 立绘：只有人说话时才出现 ── */
+#gal-root .fig{position:absolute;bottom:0;height:88%;display:flex;align-items:flex-end;
+  justify-content:center;opacity:0;transform:translateY(30px);
+  transition:opacity .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1);
+  pointer-events:none}
+#gal-root .fig.l{left:2%}
+#gal-root .fig.r{right:2%}
+#gal-root .fig img{height:100%;width:auto;display:block;
+  filter:drop-shadow(0 16px 36px rgba(0,0,0,.55))}
+#gal-root .fig.on{opacity:1;transform:translateY(0)}
 #gal-root .fig.pop img{animation:pop .46s cubic-bezier(.34,1.4,.64,1)}
-@keyframes pop{0%{transform:translateY(0) scale(1)}
-  36%{transform:translateY(-10px) scale(1.012)}
-  68%{transform:translateY(3px) scale(.998)}
-  100%{transform:translateY(0) scale(1)}}
-/* 换表情眨眼 */
-#gal-root .fig.blink img{animation:blinkFace .16s ease}
-@keyframes blinkFace{0%{opacity:1}50%{opacity:.42}100%{opacity:1}}
+@keyframes pop{0%{transform:translateY(0)}36%{transform:translateY(-9px) scale(1.012)}
+  68%{transform:translateY(3px) scale(.998)}100%{transform:translateY(0)}}
+
+/* ── 对话框：只有在说话时出现 ── */
+#gal-root .box{position:absolute;left:4%;right:4%;bottom:3%;min-height:24%;
+  background:rgba(10,10,9,.9);border-left:2px solid #a8302a;
+  box-shadow:0 12px 40px rgba(0,0,0,.45);
+  padding:18px 22px 22px;opacity:0;transform:translateY(12px);
+  transition:opacity .3s,transform .3s;pointer-events:none}
+#gal-root .box.on{opacity:1;transform:translateY(0)}
+#gal-root .who{position:absolute;top:-13px;left:18px;background:#a8302a;color:#fff;
+  font-size:12px;letter-spacing:.22em;padding:3px 15px}
+#gal-root .who.owl{background:#1d1b18;color:#c9a227;border:1px solid rgba(201,162,39,.5)}
+#gal-root .line{color:#f0efe9;font-size:15px;line-height:1.9;max-height:130px;overflow-y:auto}
+#gal-root .next{position:absolute;right:14px;bottom:5px;color:#c9a227;font-size:10px;
+  letter-spacing:.3em;opacity:.85}
+#gal-root .cnt{position:absolute;left:14px;bottom:5px;color:#7d786f;font-size:9px;
+  font-family:monospace;letter-spacing:.1em}
+
+/* 底部进度：细线 */
+#gal-root .track{flex:none;height:2px;background:rgba(255,255,255,.08);position:relative}
+#gal-root .track i{position:absolute;left:0;top:0;bottom:0;background:#a8302a;transition:width .3s}
 </style>
 
-<div class="fig l" data-who="沈念"><img alt=""></div>
-<div class="fig r" data-who="林知夏"><img alt=""></div>
+<div class="stage">
+  <div class="hud">
+    <span>入局第 <b class="d1">1</b> 日</span>
+    <span><b class="t1">08:00</b></span>
+    <span class="l1">纯白大厅</span>
+    <span class="sp"></span>
+    <span>沈念 <b class="hp h1">100</b></span>
+    <span>知夏 <b class="hp h2">100</b></span>
+    <span>积分 <b class="pt">10</b></span>
+  </div>
+  <div class="fig l" data-who="沈念"><img alt=""></div>
+  <div class="fig r" data-who="林知夏"><img alt=""></div>
+  <div class="nar"></div>
+  <div class="box">
+    <div class="who"></div>
+    <div class="line"></div>
+    <div class="next">▼</div>
+    <div class="cnt"></div>
+  </div>
+</div>
+<div class="track"><i style="width:0%"></i></div>
 
 <script>
 (function(){
-  var ROOT=document.getElementById('gal-root');
+  var R=document.getElementById('gal-root');
   var BASE=(location.protocol==='file:')?'tachie/':'https://testingcf.jsdelivr.net/gh/Tellccm/gal@main/gal-tachie/';
   var EXPR={'平静':'calm','微笑':'smile','羞怯':'blush','慌乱':'panic','隐忍':'thinking',
-    '失神':'sleepy','哭':'cry','怒':'angry','空洞':'despair',
-    '开心':'laugh','微笑2':'shysmile','脸红':'deepblush','困惑':'confused','惊讶':'surprised',
-    '害怕':'fearful','难过':'sad','生气':'rage','嫌弃':'disgust','震惊':'shocked',
-    '嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
+    '失神':'sleepy','哭':'cry','怒':'angry','空洞':'despair','开心':'laugh','微笑2':'shysmile',
+    '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
+    '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
   var KEY={'沈念':'shen','林知夏':'zhi'};
-  var CYCLE=['calm','blush','confused','smile','thinking'];
-  var fc={'沈念':0,'林知夏':0};
+  var beats=[], i=0;
 
-  var queue=[], timer=null, hideTimer=null, playing=false;
-
-  function stripLedger(t){
+  function parse(txt){
     var cuts=['【密室生存与时间账本】','━━━━━━━━','【人员状态】','【共有积分】','【今日任务'];
     var cut=-1;
-    for(var i=0;i<cuts.length;i++){var p=t.indexOf(cuts[i]); if(p>0&&(cut<0||p<cut))cut=p;}
-    return cut>0?t.slice(0,cut):t;
-  }
-
-  /* 只留“谁在说 + 什么表情”，旁白和选项不驱动立绘 */
-  function extractLines(t){
-    var src=stripLedger(String(t||'')).replace(/\r/g,'');
+    for(var k=0;k<cuts.length;k++){var p=(txt||'').indexOf(cuts[k]); if(p>0&&(cut<0||p<cut))cut=p;}
+    var src=(cut>0?txt.slice(0,cut):(txt||'')).replace(/\r/g,'');
     var out=[];
     src.split(/\n\s*\n/).forEach(function(p){
       p=p.trim(); if(!p) return;
+      if(p.indexOf('——')===0 && p.slice(-2)==='——'){ out.push({k:'scene',t:p}); return; }
+      if(p.charAt(0)==='『'){ out.push({k:'sys',t:p}); return; }
+      if(p.charAt(0)==='▸'){ out.push({k:'opt',t:p}); return; }
       var m=p.match(/^【([^】]+)】/);
-      if(!m) return;
-      var w=m[1], e='';
-      var b=w.split('|');
-      if(b.length===2){ w=b[0].trim(); e=b[1].trim(); }
-      if(!KEY[w]) return;      // 管理员等没有立绘
-      out.push({w:w, e:e});
+      if(m){
+        var w=m[1],e='',b=w.split('|');
+        if(b.length===2){w=b[0].trim();e=b[1].trim();}
+        out.push({k:'say',w:w,e:e,t:p.replace(/^【[^】]*】/,'')});
+        return;
+      }
+      out.push({k:'nar',t:p});
     });
     return out;
   }
 
-  function faceOf(who, expr){
-    if(expr && EXPR[expr]) return EXPR[expr];
-    fc[who]=(fc[who]+1)%CYCLE.length;
-    return CYCLE[fc[who]];
-  }
+  function paint(){
+    var b=beats[i]; if(!b) return;
+    var nar=R.querySelector('.nar'), box=R.querySelector('.box'),
+        who=R.querySelector('.who'), line=R.querySelector('.line');
 
-  function showWho(who, expr){
-    ['沈念','林知夏'].forEach(function(w){
-      var f=ROOT.querySelector('[data-who="'+w+'"]');
-      if(w===who){
-        var img=f.querySelector('img');
-        var suf=faceOf(who, expr);
-        var src=BASE+KEY[who]+'_'+suf+'.png';
-        if(img.getAttribute('src')!==src){
-          img.src=src;
-          f.classList.remove('blink'); void f.offsetWidth; f.classList.add('blink');
+    if(b.k==='say'){
+      nar.style.display='none';
+      box.classList.add('on');
+      who.style.display='block';
+      who.className='who'+(b.w.indexOf('猫头鹰')>=0?' owl':'');
+      who.textContent=b.w;
+      line.textContent=b.t;
+      // 立绘
+      ['沈念','林知夏'].forEach(function(w){
+        var f=R.querySelector('.fig[data-who="'+w+'"]');
+        var on = (w===b.w);
+        f.classList.toggle('on', on);
+        if(on){
+          var suf=EXPR[b.e]||null;
+          if(!suf){
+            var d=(typeof getAllVariables==='function')?(function(){try{var v=getAllVariables()||{};var s=v.stat_data||v;if(Array.isArray(s))s=s[0]||{};return s[w]||{};}catch(e){return {};}})():{};
+            suf=EXPR[d.表情]||'calm';
+          }
+          var img=f.querySelector('img');
+          if(img.getAttribute('src')!==BASE+KEY[w]+'_'+suf+'.png'){
+            img.src=BASE+KEY[w]+'_'+suf+'.png';
+          }
+          f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop');
         }
-        f.classList.add('show','speak');
-        f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop');
-      } else {
-        f.classList.remove('show','speak','pop');
+      });
+    } else {
+      // 旁白：文字直接浮在画面上，没有对话框，没有立绘
+      box.classList.remove('on');
+      ['沈念','林知夏'].forEach(function(w){
+        R.querySelector('.fig[data-who="'+w+'"]').classList.remove('on');
+      });
+      nar.style.display='block';
+      nar.className='nar' + (b.k==='scene'?' scene':(b.k==='sys'?' sys':(b.k==='opt'?' opt':'')));
+      nar.textContent=b.t;
+      nar.style.animation='none'; void nar.offsetWidth; nar.style.animation='';
+    }
+
+    R.querySelector('.cnt').textContent=(i+1)+' / '+beats.length;
+    R.querySelector('.track i').style.width=((i+1)/beats.length*100).toFixed(1)+'%';
+    R.querySelector('.next').textContent = (i<beats.length-1) ? '▼' : 'END';
+  }
+
+  function hud(){
+    try{
+      if(typeof getAllVariables!=='function') return;
+      var v=getAllVariables()||{}, D=v.stat_data||v;
+      if(Array.isArray(D)) D=D[0]||{};
+      function p(o,path,dflt){try{var c=o;path.split('.').forEach(function(k){c=c[k]});return (c===undefined||c===null)?dflt:c;}catch(e){return dflt;}}
+      R.querySelector('.d1').textContent=p(D,'世界.入局日',1);
+      R.querySelector('.t1').textContent=p(D,'世界.时刻','08:00');
+      R.querySelector('.l1').textContent=p(D,'世界.地点','纯白大厅');
+      R.querySelector('.h1').textContent=p(D,'沈念.血量',100);
+      R.querySelector('.h2').textContent=p(D,'林知夏.血量',100);
+      R.querySelector('.pt').textContent=p(D,'积分.共有',10);
+    }catch(e){}
+  }
+  hud(); setInterval(hud, 2500);
+
+  R.querySelector('.stage').addEventListener('click',function(){
+    if(i<beats.length-1){ i++; paint(); }
+  });
+
+  function setData(text){
+    beats=parse(text); i=0;
+    if(!beats.length){
+      R.querySelector('.nar').style.display='block';
+      R.querySelector('.nar').textContent='（没有内容）';
+      return;
+    }
+    paint();
+  }
+
+  // 直接读本楼层正文
+  function boot(){
+    var txt='';
+    try{
+      if(typeof getChatMessages==='function' && typeof getCurrentMessageId==='function'){
+        var a=getChatMessages(getCurrentMessageId());
+        if(a&&a[0]) txt=a[0].message||a[0].mes||'';
       }
-    });
+    }catch(e){}
+    if(!txt){
+      try{
+        var ctx=SillyTavern.getContext();
+        var m=ctx.chat&&ctx.chat[getCurrentMessageId()];
+        if(m) txt=m.mes||m.message||'';
+      }catch(e){}
+    }
+    if(txt) setData(txt);
+    else {
+      R.querySelector('.nar').style.display='block';
+      R.querySelector('.nar').textContent='（没有读到正文）';
+    }
   }
+  // 历史楼层只留一条，避免重复播放器
+  try{
+    if(typeof getCurrentMessageId==='function' && typeof getLastMessageId==='function'){
+      if(getCurrentMessageId() < getLastMessageId()){
+        R.style.display='none';
+        try{ if(window.frameElement) window.frameElement.style.height='0px'; }catch(e){}
+      } else { boot(); }
+    } else { boot(); }
+  }catch(e){ boot(); }
 
-  function hideAll(){
-    ['沈念','林知夏'].forEach(function(w){
-      ROOT.querySelector('[data-who="'+w+'"]').classList.remove('show','speak');
-    });
-    playing=false;
-  }
-
-  /* 逐句演出：每句停一会儿，像 galgame 在念 */
-  function play(){
-    if(!queue.length){ playing=false; return; }
-    playing=true;
-    var line=queue.shift();
-    showWho(line.w, line.e);
-    clearTimeout(timer);
-    timer=setTimeout(play, 2300);
-  }
-
-  function start(lines){
-    clearTimeout(timer); clearTimeout(hideTimer);
-    queue = lines.slice();
-    if(!queue.length){ hideAll(); return; }
-    // 预载当前要用的图，避免第一帧空白
-    var first=queue[0];
-    var im=new Image(); im.src=BASE+KEY[first.w]+'_'+faceOf(first.w, first.e)+'.png';
-    fc[first.w]=(fc[first.w]-1+CYCLE.length)%CYCLE.length; // 抵消预载消耗
-    play();
-    // 全部播完后，再停 2.6 秒退场
-    hideTimer=setTimeout(function(){
-      if(!playing || !queue.length) hideAll();
-    }, 2300 * lines.length + 2600);
-  }
-
+  // 兼容外部投喂
   window.addEventListener('message',function(e){
     var d=e.data; if(!d||d.type!=='gal:data')return;
-    var lines=extractLines(d.text);
-    start(lines);
+    setData(d.text);
   });
-
-  // 预置两张底图，防闪烁
-  ['沈念','林知夏'].forEach(function(w){
-    var img=ROOT.querySelector('[data-who="'+w+'"] img');
-    if(img)img.src=BASE+KEY[w]+'_calm.png';
-  });
-  try{parent.postMessage({type:'gal:ready'},'*')}catch(e){}
 })();
 </script>
 </div>
