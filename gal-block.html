@@ -211,6 +211,14 @@
   }
   hud(); setInterval(hud, 2500);
 
+  // 状态条上的点击不当作翻页
+  var hudEl=R.querySelector('.hud');
+  if(hudEl){
+    hudEl.addEventListener('click',function(e){ e.stopPropagation(); });
+    hudEl.addEventListener('mousedown',function(e){ e.stopPropagation(); });
+    hudEl.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
+  }
+
   R.querySelector('.stage').addEventListener('click',function(){
     if(i<beats.length-1){ i++; paint(); }
   });
