@@ -2,11 +2,11 @@
 <style>
 *{box-sizing:border-box}
 /* 无背景：这一层完全透明，透出下面的酒馆底色 */
-#gal-root{position:relative;width:100%;height:100%;background:transparent;overflow:hidden;
+#gal-root{position:relative;width:100%;height:460px;background:transparent;overflow:hidden;
   user-select:none;display:flex;flex-direction:column;pointer-events:auto;
   font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 
-#gal-root .stage{position:relative;flex:1;min-height:0;cursor:pointer}
+#gal-root .stage{position:relative;flex:1;min-height:0;cursor:pointer;height:calc(460px - 2px)}
 
 /* 状态条：浮在左上，不占位，不挡正文 */
 #gal-root .hud{position:absolute;left:0;top:0;z-index:8;display:flex;align-items:center;gap:11px;
@@ -193,6 +193,9 @@
     }
     paint();
   }
+
+  // 先钉死 iframe 高度，避免 100% 在内容撑开的 iframe 里塌成 0
+  try{ if(window.frameElement){ window.frameElement.style.height='460px'; } }catch(e){}
 
   // 直接读本楼层正文
   function boot(){
