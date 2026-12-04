@@ -150,7 +150,7 @@
     '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
     '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
   var KEY={'沈念':'shen','林知夏':'zhi'};
-  var beats=[], i=0;
+  var beats=[], i=0, RAW_LEN=0;
 
   function parse(txt){
     var cuts=['【密室生存与时间账本】','━━━━━━━━','【人员状态】','【共有积分】','【今日任务'];
@@ -159,9 +159,21 @@
     var src=(cut>0?txt.slice(0,cut):(txt||'')).replace(/\r/g,'');
     var out=[];
     var parts = src.split(/\n\s*\n/).map(function(x){return x.trim()}).filter(Boolean);
-    // 只有一段但它内部有换行 → 按单行切
+    // 兜底一：只有一段但有换行 → 按单行切
     if(parts.length <= 1 && /\n/.test(src)){
       parts = src.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
+    }
+    // 兜底二：还是一段且很长 → 按句末标点切
+    if(parts.length <= 1 && src.length > 200){
+      parts = src.split(/(?<=[。！？』」])/).map(function(x){return x.trim()}).filter(Boolean);
+      // 攒一攒，别切太碎
+      var merged=[], acc='';
+      parts.forEach(function(x){
+        acc += x;
+        if(acc.length >= 60){ merged.push(acc); acc=''; }
+      });
+      if(acc) merged.push(acc);
+      parts = merged;
     }
     parts.forEach(function(p){
       p=p.trim(); if(!p) return;
@@ -240,7 +252,7 @@
     }
 
     nar.scrollTop = 0;
-    R.querySelector('.cnt').textContent=(i+1)+' / '+beats.length;
+    R.querySelector('.cnt').textContent=(i+1)+' / '+beats.length+'  ·  '+RAW_LEN+'字';
     R.querySelector('.track i').style.width=((i+1)/beats.length*100).toFixed(1)+'%';
     R.querySelector('.next').textContent = (i<beats.length-1) ? '▼' : 'END';
   }
@@ -325,10 +337,17 @@
 
   R.querySelector('.stage').addEventListener('click',function(){
     if(i<beats.length-1){ i++; paint(); }
+    else {
+      // 已到末尾
+      var nx=R.querySelector('.next');
+      if(nx){ nx.textContent='已到末尾'; nx.style.color='#7d786f'; }
+    }
   });
 
   function setData(text){
+    RAW_LEN=String(text||'').length;
     beats=chunkify(parse(text)); i=0;
+    try{ console.log('[gal] 原文', RAW_LEN, '字 ->', beats.length, '块'); }catch(e){}
     if(!beats.length){
       R.querySelector('.nar').style.display='block';
       R.querySelector('.nar').textContent='（没有内容）';
