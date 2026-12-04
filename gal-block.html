@@ -106,7 +106,8 @@
 @keyframes chIn{from{opacity:0}to{opacity:1}}
 #gal-root .choice .qt{color:#c9a227;font-size:11px;letter-spacing:.3em;
   text-align:center;margin-bottom:6px;opacity:.9}
-#gal-root .choice .op{background:rgba(20,18,16,.9);border:1px solid rgba(255,255,255,.18);
+#gal-root .choice .ol{display:flex;flex-direction:column;gap:8px}
+#gal-root .choice .op{width:100%;background:rgba(20,18,16,.9);border:1px solid rgba(255,255,255,.18);
   border-left:3px solid #a8302a;color:#efece4;font:inherit;font-size:14px;line-height:1.6;
   letter-spacing:.03em;padding:13px 18px;cursor:pointer;text-align:left;
   transition:background .16s,border-color .16s,transform .16s;
@@ -192,12 +193,19 @@
     '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
   var KEY={'沈念':'shen','林知夏':'zhi'};
   var beats=[], i=0, RAW_LEN=0, OPTS=[];
+  var CHOICE=R.querySelector('.choice');
+  var FI=CHOICE?CHOICE.querySelector('.fi'):null;
+  var FS=CHOICE?CHOICE.querySelector('.fs'):null;
 
   function parse(txt){
     var cuts=['【密室生存与时间账本】','━━━━━━━━','【人员状态】','【共有积分】','【今日任务'];
     var cut=-1;
     for(var k=0;k<cuts.length;k++){var p=(txt||'').indexOf(cuts[k]); if(p>0&&(cut<0||p<cut))cut=p;}
     var src=(cut>0?txt.slice(0,cut):(txt||'')).replace(/\r/g,'');
+    // 选项行之间只有单换行时也要能切开
+    src = src.replace(/\n[ \t]*(?=▸)/g, '\n\n');
+    // 『…』系统行同理
+    src = src.replace(/\n[ \t]*(?=『)/g, '\n\n');
     var out=[];
     var parts = src.split(/\n\s*\n/).map(function(x){return x.trim()}).filter(Boolean);
     // 兜底一：只有一段但有换行 → 按单行切
@@ -427,19 +435,21 @@
     }catch(e){ done(); }
   }
 
-  var FI=CHOICE.querySelector('.fi'), FS=CHOICE.querySelector('.fs');
   function freeSend(){
+    if(!FI) return;
     var t=(FI.value||'').trim();
     if(!t) return;
     FI.value='';
     sendChoice(t, FS);
   }
-  FS.addEventListener('click',function(e){ e.stopPropagation(); freeSend(); });
-  FI.addEventListener('keydown',function(e){
-    e.stopPropagation();
-    if(e.key==='Enter'){ e.preventDefault(); freeSend(); }
-  });
-  FI.addEventListener('click',function(e){ e.stopPropagation(); });
+  if(FS) FS.addEventListener('click',function(e){ e.stopPropagation(); freeSend(); });
+  if(FI){
+    FI.addEventListener('keydown',function(e){
+      e.stopPropagation();
+      if(e.key==='Enter'){ e.preventDefault(); freeSend(); }
+    });
+    FI.addEventListener('click',function(e){ e.stopPropagation(); });
+  }
 
   R.querySelector('.stage').addEventListener('click',function(){
     if(CHOICE.classList.contains('on')) return;   // 选项层开着时不翻页
@@ -466,8 +476,6 @@
     }
     paint();
   }
-
-  CHOICE = R.querySelector('.choice');
 
   // 先钉死 iframe 高度，避免 100% 在内容撑开的 iframe 里塌成 0
   try{ if(window.frameElement){ window.frameElement.style.height='460px'; } }catch(e){}
