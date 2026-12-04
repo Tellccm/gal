@@ -412,7 +412,7 @@
     }, 60);
     return true;
   }
-  function hideChoices(){ CHOICE.classList.remove('on'); }
+  function hideChoices(){ if(CHOICE) CHOICE.classList.remove('on'); }
 
   function sendChoice(txt, btn){
     // 防连点
@@ -462,8 +462,6 @@
     }
   });
 
-  function hideChoices(){ if(CHOICE) CHOICE.classList.remove('on'); }
-
   function setData(text){
     RAW_LEN=String(text||'').length;
     OPTS=[]; hideChoices();
@@ -478,7 +476,14 @@
   }
 
   // 先钉死 iframe 高度，避免 100% 在内容撑开的 iframe 里塌成 0
-  try{ if(window.frameElement){ window.frameElement.style.height='460px'; } }catch(e){}
+  try{
+    if(window.frameElement){
+      window.frameElement.style.height='460px';
+      window.frameElement.style.minHeight='460px';
+      window.frameElement.style.display='block';
+    }
+  }catch(e){}
+  try{ R.style.display='flex'; }catch(e){}
 
   // 直接读本楼层正文
   function boot(){
@@ -502,15 +507,7 @@
       R.querySelector('.nar').textContent='（没有读到正文）';
     }
   }
-  // 历史楼层只留一条，避免重复播放器
-  try{
-    if(typeof getCurrentMessageId==='function' && typeof getLastMessageId==='function'){
-      if(getCurrentMessageId() < getLastMessageId()){
-        R.style.display='none';
-        try{ if(window.frameElement) window.frameElement.style.height='0px'; }catch(e){}
-      } else { boot(); }
-    } else { boot(); }
-  }catch(e){ boot(); }
+  boot();
 
   // 兼容外部投喂
   window.addEventListener('message',function(e){
