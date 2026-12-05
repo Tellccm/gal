@@ -41,6 +41,8 @@
   pointer-events:none}
 #gal-root .fig.l{left:2%}
 #gal-root .fig.r{right:2%}
+#gal-root .fig.c{left:50%;transform:translateX(-50%) translateY(30px);height:80%;z-index:2}
+#gal-root .fig.c.on{transform:translateX(-50%) translateY(0)}
 #gal-root .fig img{height:100%;width:auto;display:block;
   filter:drop-shadow(0 16px 36px rgba(0,0,0,.55))}
 #gal-root .fig.on{opacity:1;transform:translateY(0)}
@@ -49,7 +51,7 @@
   68%{transform:translateY(3px) scale(.998)}100%{transform:translateY(0)}}
 
 /* ── 对话框：只有在说话时出现 ── */
-#gal-root .box{position:absolute;left:4%;right:4%;bottom:3%;min-height:24%;
+#gal-root .box{position:absolute;left:4%;right:4%;bottom:3%;min-height:24%;z-index:4;
   background:rgba(10,10,9,.9);border-left:2px solid #a8302a;
   box-shadow:0 12px 40px rgba(0,0,0,.45);
   padding:18px 22px 22px;opacity:0;transform:translateY(12px);
@@ -155,6 +157,7 @@
   </div>
   <div class="fig l" data-who="沈念"><img alt=""></div>
   <div class="fig r" data-who="林知夏"><img alt=""></div>
+  <div class="fig c" data-who="猫头鹰管理员"><img alt=""></div>
   <div class="nar"></div>
   <div class="choice">
     <div class="qt">— 你 要 怎 么 做 —</div>
@@ -206,7 +209,7 @@
     '失神':'sleepy','哭':'cry','怒':'angry','空洞':'despair','开心':'laugh','微笑2':'shysmile',
     '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
     '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
-  var KEY={'沈念':'shen','林知夏':'zhi'};
+  var KEY={'沈念':'shen','林知夏':'zhi','猫头鹰管理员':'owl'};
   var beats=[], i=0, RAW_LEN=0, OPTS=[];
   var CHOICE=R.querySelector('.choice');
   var FI=CHOICE?CHOICE.querySelector('.fi'):null;
@@ -287,11 +290,25 @@
       who.textContent=b.w;
       line.textContent=b.t;
       // 立绘
+      var isOwl = (b.w==='猫头鹰管理员');
+      var owlFig=R.querySelector('.fig[data-who="猫头鹰管理员"]');
+      if(owlFig){
+        owlFig.classList.toggle('on', isOwl);
+        if(isOwl){
+          var oi=owlFig.querySelector('img');
+          var oSrc=BASE+'owl_calm.png';
+          if(oi.getAttribute('src')!==oSrc) oi.src=oSrc;
+        }
+      }
       ['沈念','林知夏'].forEach(function(w){
         var f=R.querySelector('.fig[data-who="'+w+'"]');
-        var on = (w===b.w);
+        var on = (!isOwl && w===b.w);
         f.classList.toggle('on', on);
-        if(on){
+        if(on && w==='猫头鹰管理员'){
+          var fimg=f.querySelector('img');
+          var fsrc=BASE+'owl_calm.png';
+          if(fimg.getAttribute('src')!==fsrc) fimg.src=fsrc;
+        } else if(on){
           var suf=EXPR[b.e]||null;
           if(!suf){
             var d=(typeof getAllVariables==='function')?(function(){try{var v=getAllVariables()||{};var s=v.stat_data||v;if(Array.isArray(s))s=s[0]||{};return s[w]||{};}catch(e){return {};}})():{};
@@ -307,8 +324,9 @@
     } else {
       // 旁白：文字直接浮在画面上，没有对话框，没有立绘
       box.classList.remove('on');
-      ['沈念','林知夏'].forEach(function(w){
-        R.querySelector('.fig[data-who="'+w+'"]').classList.remove('on');
+      ['沈念','林知夏','猫头鹰管理员'].forEach(function(w){
+        var f=R.querySelector('.fig[data-who="'+w+'"]');
+        if(f) f.classList.remove('on');
       });
       nar.style.display='block';
       nar.className='nar';
