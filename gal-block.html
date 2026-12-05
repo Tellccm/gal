@@ -210,12 +210,70 @@
     '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
     '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
   var KEY={'沈念':'shen','林知夏':'zhi','猫头鹰管理员':'owl'};
-  var beats=[], i=0, RAW_LEN=0, OPTS=[];
+  var beats=[], i=0, RAW_LEN=0, OPTS=[], LAST_OPTS=[];
   var CHOICE=R.querySelector('.choice');
   var FI=CHOICE?CHOICE.querySelector('.fi'):null;
   var FS=CHOICE?CHOICE.querySelector('.fs'):null;
 
+
+  /* ── 原始文本清洗：不依赖正则，播放器自己兜底 ── */
+  function cleanRaw(t){
+    var src = String(t||'').replace(/\r/g,'');
+    var opts = [];
+
+    // 1) 收选项：<option>…</option>，或已有的 ▸ 行
+    src.replace(/<option(?![s])[^>]*>([\s\S]*?)<\/option>/gi, function(m,c){
+      var v = String(c||'').replace(/<[^>]+>/g,'').trim();
+      v = v.replace(/^[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D\s]+/,'');
+      if(v) opts.push(v);
+      return '';
+    });
+
+    // 2) 正文：有 <game> 就只取里面的
+    var gm = src.match(/<game[^>]*>([\s\S]*?)<\/game[^>]*>/i);
+    var body;
+    if(gm){
+      body = gm[1];
+    } else {
+      // 没 game 壳：砍掉思维链、摘要，从 think 结束处开始
+      body = src
+        .replace(/<think[^>]*>[\s\S]*?<\/think[^>]*>/gi,'')
+        .replace(/<\/?think[^>]*>/gi,'')
+        .replace(/<!--[\s\S]*?-->/g,'')
+        .replace(/<summary[^>]*>[\s\S]*$/i,'')
+        .replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi,'');
+    }
+
+    // 3) 清残留标签
+    body = body
+      .replace(/<\/?(game|options|summary|think)[^>]*>/gi,'')
+      .replace(/<option(?![s])[^>]*>/gi,'')
+      .replace(/<\/option>/gi,'')
+      .replace(/<!--[\s\S]*?-->/g,'');
+
+    // 4) 正文里如果还混着 ▸ 行，也收进 opts
+    var keep = [];
+    body.split(/\n/).forEach(function(ln){
+      if(/^\s*▸/.test(ln)){
+        var v = ln.replace(/^\s*▸\s*/,'').replace(/^[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D\s]+/,'').trim();
+        if(v) opts.push(v);
+      } else {
+        keep.push(ln);
+      }
+    });
+    body = keep.join('\n');
+
+    // 5) 选项去重（保持顺序）
+    var seen = {}, uniq = [];
+    opts.forEach(function(o){ if(!seen[o]){ seen[o]=1; uniq.push(o); } });
+
+    return { body: body.trim(), opts: uniq };
+  }
+
   function parse(txt){
+    var cleaned = cleanRaw(txt);
+    LAST_OPTS = cleaned.opts;
+    txt = cleaned.body;
     var cuts=['【密室生存与时间账本】','━━━━━━━━','【人员状态】','【共有积分】','【今日任务'];
     var cut=-1;
     for(var k=0;k<cuts.length;k++){var p=(txt||'').indexOf(cuts[k]); if(p>0&&(cut<0||p<cut))cut=p;}
@@ -525,7 +583,10 @@
   function setData(text){
     RAW_LEN=String(text||'').length;
     OPTS=[]; hideChoices();
-    beats=chunkify(parse(text)); i=0;
+    LAST_OPTS=[];
+    beats=chunkify(parse(text));
+    OPTS = LAST_OPTS.slice();
+    i=0;
     try{ console.log('[gal] 原文', RAW_LEN, '字 ->', beats.length, '块'); }catch(e){}
     if(!beats.length){
       R.querySelector('.nar').style.display='block';
