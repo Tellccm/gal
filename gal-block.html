@@ -491,6 +491,7 @@
 
 
   function showChoices(force){
+    var auto = ensureOptions();          // 模型没给就补上
     if(!OPTS.length && !force) return false;
     var ol=CHOICE.querySelector('.ol');
     ol.innerHTML='';
@@ -505,6 +506,13 @@
       });
       ol.appendChild(b);
     });
+    if(auto){
+      var hint=CHOICE.querySelector('.hint');
+      if(hint) hint.textContent='这是默认选项，也可以自己写';
+    } else {
+      var hint2=CHOICE.querySelector('.hint');
+      if(hint2) hint2.textContent='点选项直接送出，也可以自己写';
+    }
     CHOICE.classList.add('on');
     setTimeout(function(){
       var fi=CHOICE.querySelector('.fi');
@@ -512,6 +520,41 @@
     }, 60);
     return true;
   }
+
+  /* ── 兜底选项：模型没给就自动补，保证永远有得选 ── */
+  function fallbackOptions(){
+    var lastWho = null, lastText = '';
+    for(var k=beats.length-1;k>=0;k--){
+      if(beats[k].k==='say'){ lastWho=beats[k].w; lastText=beats[k].t||''; break; }
+    }
+    if(!lastWho){
+      // 没有台词，翻最后一次旁白
+      for(var j=beats.length-1;j>=0;j--){
+        if(beats[j].k==='nar' && beats[j].items && beats[j].items.length){
+          lastText = beats[j].items[beats[j].items.length-1].t || '';
+          break;
+        }
+      }
+    }
+    var loc='这里';
+    try{ loc = gv('世界.地点','这里'); }catch(e){}
+    var list = [];
+    if(lastWho && KEY[lastWho] && lastWho!=='猫头鹰管理员'){
+      list.push('对'+lastWho+'开口');
+    } else {
+      list.push('开口说点什么');
+    }
+    list.push('先看清楚'+loc+'的样子');
+    list.push('退开半步，观察她们的反应');
+    return list.slice(0,3);
+  }
+
+  function ensureOptions(){
+    if(OPTS.length) return false;
+    OPTS = fallbackOptions();
+    return true;
+  }
+
   function hideChoices(){ if(CHOICE) CHOICE.classList.remove('on'); }
 
   function sendChoice(txt, btn){
