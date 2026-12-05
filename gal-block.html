@@ -117,6 +117,8 @@
 @keyframes opIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
 #gal-root .choice .op:hover{background:#a8302a;border-color:#a8302a;transform:translateX(6px)}
 #gal-root .choice .op:disabled{opacity:.5;cursor:default;transform:none}
+#gal-root .choice .op.sel{background:#c9a227;border-color:#c9a227;color:#141413;transform:translateX(6px)}
+#gal-root .choice .op.sel::after{content:" · 再点一次送出";font-size:11px;opacity:.8}
 #gal-root .choice .hint{color:#8d8880;font-size:10px;letter-spacing:.2em;text-align:center;margin-top:6px}
 #gal-root .choice .free{display:flex;gap:8px;margin-top:14px;align-items:stretch}
 #gal-root .choice .free .sep{display:flex;align-items:center;color:#5f5a52;font-size:10px;
@@ -494,16 +496,26 @@
     var got = getOptions();
     var ol = CHOICE.querySelector('.ol');
     ol.innerHTML = '';
+    var picked = null;
     got.list.forEach(function(txt, idx){
       var b = document.createElement('button');
       b.className = 'op';
       b.style.animationDelay = (idx*70)+'ms';
       b.textContent = txt;
-      b.addEventListener('click', function(e){ e.stopPropagation(); sendChoice(txt); });
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        if(picked === b){          // 第二次点同一个 → 发送
+          sendChoice(txt);
+          return;
+        }
+        if(picked) picked.classList.remove('sel');
+        picked = b;
+        b.classList.add('sel');    // 第一次点 → 只选中
+      });
       ol.appendChild(b);
     });
     var hint = CHOICE.querySelector('.hint');
-    if(hint) hint.textContent = got.auto ? '这是默认选项，也可以自己写' : '点选项直接送出，也可以自己写';
+    if(hint) hint.textContent = got.list.length ? '点一下选中，再点一次送出' : '想做什么，直接写';
     CHOICE.classList.add('on');
     setTimeout(function(){
       var fi = CHOICE.querySelector('.fi');
