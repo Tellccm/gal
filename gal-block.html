@@ -212,6 +212,105 @@
     '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
     '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
   var KEY={'沈念':'shen','林知夏':'zhi','猫头鹰管理员':'owl'};
+
+  var EXPR_ALIAS={'害羞':'羞怯','害臊':'羞怯','脸红红':'脸红','脸红透':'deepblush',
+    '悲':'难过','悲伤':'难过','哭泣':'哭','流泪':'哭','愤怒':'怒','发火':'生气',
+    '吃惊':'惊讶','吓到':'害怕','恐惧':'害怕','惊慌':'慌乱','高兴':'微笑','开心':'微笑',
+    '浅笑':'smile','温柔':'smile','疲惫':'失神','发困':'打哈欠','困倦':'打哈欠',
+    '忍住':'隐忍','压抑':'隐忍','愣住':'空洞','失魂':'空洞','羞怒':'生气','厌烦':'嫌弃'};
+  function resolveExpr(raw){
+    if(!raw) return '';
+    var s=String(raw).replace(/\s/g,'');
+    if(EXPR[s]) return EXPR[s];
+    if(/^[a-z]+$/i.test(s)){ var v=s.toLowerCase(); for(var q in EXPR){ if(EXPR[q]===v) return v; } }
+    if(EXPR_ALIAS[s] && EXPR[EXPR_ALIAS[s]]) return EXPR[EXPR_ALIAS[s]];
+    var ks=Object.keys(EXPR).sort(function(a,b){return b.length-a.length;});
+    for(var i=0;i<ks.length;i++){ if(s.indexOf(ks[i])>=0) return EXPR[ks[i]]; }
+    return '';
+  }
+  var POSE={
+    '交握':'A1','拘谨':'A1','双手交握':'A1','攥手':'A1','不安地站着':'A1',
+    '站立':'A2','自然':'A2','常态':'A2','垂手':'A2','站着':'A2',
+    '抚胸':'A3','按胸':'A3','心口':'A3','捂心口':'A3',
+    '掩唇':'A4','捂嘴':'A4','手背贴唇':'A4','咬唇':'A4',
+    '抱胸':'B6','抱臂':'B6','交叉手臂':'B6','环抱双臂':'B6','双手抱臂':'B6',
+    '托颊':'A6','摸脸':'A6','手托脸颊':'A6',
+    '叉腰':'B1','双手叉腰':'B1','强势':'B1',
+    '合十':'B7','恳求':'B7','祈祷':'B7','拜托':'B7','求饶':'B7',
+    '伸手':'B4','指向':'B4','递出':'B4','邀请':'B4','伸手示好':'B4',
+    '抚发':'B5','撩发':'B5','整理头发':'B5','撩开碎发':'B5','顺头发':'B5',
+    '衣角':'G5','衣摆':'G5','攥衣摆':'G5','双手抱在胸前':'B6','双臂交叉':'B6','交叉手臂':'B6',
+    '抱着手臂':'B6','双手抱头':'F2','捂面':'H3','托腮':'E5','双手合十':'B7','按额头':'F4',
+    '双手握拳':'E4','举拳':'F1','招手':'G1','捂胸':'A3','摸耳':'G3','抱住自己':'C4',
+    '交叠':'C4','抱住自己':'C4','双臂交叠':'C4','自我防卫':'C4',
+    '握拳':'E4','忍住':'E4','攥拳':'E4','期待':'E4',
+    '托下巴':'E5','沉思':'E5','思考':'E5','手托下巴':'E5',
+    '抗议':'F1','打气':'F1','握拳举起':'F1','举拳':'F1',
+    '抱头':'F2','崩溃':'F2','惊慌':'F2','捂头':'F2',
+    '摊手':'F3','无奈':'F3','耸肩':'F3','解释':'F3','摊开手':'F3',
+    '扶额':'F4','头疼':'F4','按额头':'F4',
+    '挥手':'G1','招呼':'G1','打招呼':'G1','抬起手':'G1',
+    '抚耳':'G3','耳后':'G3','摸耳':'G3','撩耳发':'G3',
+    '掩嘴':'G4','偷笑':'G4','惊讶掩口':'G4','轻掩口':'G4',
+    '抓衣摆':'G5','揪衣角':'G5','攥紧衣摆':'G5','捏衣角':'G5',
+    '捂脸':'H3','遮脸':'H3','捂面':'H3',
+    '比心':'I2','爱心':'I2','双手比心':'I2',
+    '比V':'I3','剪刀手':'I3','比耶':'I3',
+    '噤声':'I4','嘘':'I4','食指抵唇':'I4',
+    '高举挥手':'I5','双臂张开':'I5','热情招呼':'I5'
+  };
+  /* 表情 → 默认姿势（模型没写动作时按情绪自动挑，避免永远是同一张站姿） */
+  var AUTOPOSE={'calm':'A2','smile':'B2','blush':'G3','deepblush':'A4','panic':'F2',
+    'thinking':'E5','sleepy':'A1','cry':'H3','angry':'B1','rage':'B1','despair':'H3',
+    'laugh':'I3','shysmile':'G4','confused':'F3','surprised':'G4','shocked':'G4',
+    'fearful':'C4','sad':'A1','disgust':'B6','jealous':'B6','yawn':'A1','wink':'I3'};
+  /* 角色可用的姿势（知夏缺 A5） */
+  var NO_POSE={'林知夏':{'A5':'B6'}};
+
+  function pickPose(raw){
+    if(!raw) return '';
+    var s=String(raw).replace(/\s/g,'');
+    if(/^[A-I][1-9]$/i.test(s)) return s.toUpperCase();
+    if(POSE[s]) return POSE[s];
+    // 长词优先的词素表：模型写得再随意也能落到最近的姿势上
+    var MORPH=['双手抱在胸前','抱住自己','双臂交叉','交叉手臂','抱着手臂','抱臂','抱胸',
+      '双手抱头','抱头','捂住嘴','捂嘴','掩嘴','捂脸','遮脸','捂面',
+      '抓衣摆','揪衣角','攥衣摆','衣角','衣摆','叉腰',
+      '托下巴','托腮','扶下巴','抚发','撩发','顺头发','整理头发',
+      '双手合十','合十','祈祷','摊手','耸肩','扶额','按额头',
+      '双手握拳','握拳','举拳','比心','比V','比v','剪刀手','比耶',
+      '食指抵唇','噤声','挥手','招手','打招呼','伸手','递出','指向',
+      '抚胸','捂胸','按胸','抚耳','摸耳','双手交握','交握','攥手','垂手'];
+    for(var i=0;i<MORPH.length;i++){ if(s.indexOf(MORPH[i])>=0 && POSE[MORPH[i]]) return POSE[MORPH[i]]; }
+    for(var k in POSE){ if(k.length>1 && s.indexOf(k)>=0) return POSE[k]; }
+    return '';
+  }
+  function resolvePose(who, raw, suf){
+    var code=pickPose(raw);
+    if(!code) code=AUTOPOSE[suf]||'A1';
+    var alt=NO_POSE[who];
+    if(alt && alt[code]) code=alt[code];
+    return code;
+  }
+  /* 图片回退链：姿势+表情 → A1+表情 → 姿势+平静 → A1+平静 */
+  function setFig(img, who, pose, suf){
+    var base=BASE+KEY[who]+'_';
+    img.dataset.who=KEY[who];
+    img.dataset.chain=JSON.stringify([pose+'_'+suf,'A1_'+suf,pose+'_calm','A1_calm']);
+    img.dataset.step='0';
+    img.onerror=function(){ figFallback(this); };
+    img.style.visibility='';
+    var src=base+pose+'_'+suf+'.png';
+    if(img.getAttribute('src')!==src) img.src=src;
+  }
+  function figFallback(img){
+    var chain=[]; try{chain=JSON.parse(img.dataset.chain||'[]');}catch(e){}
+    var step=(+img.dataset.step||0)+1;
+    if(step>=chain.length){ img.style.visibility='hidden'; return; }
+    img.dataset.step=String(step);
+    img.src=BASE+img.dataset.who+'_'+chain[step]+'.png';
+  }
+
   var beats=[], i=0, RAW_LEN=0, OPTS=[], LAST_OPTS=[];
   var CHOICE=R.querySelector('.choice');
   var FI=CHOICE?CHOICE.querySelector('.fi'):null;
@@ -309,9 +408,10 @@
       if(p.charAt(0)==='▸'){ out.push({k:'opt',t:p}); return; }
       var m=p.match(/^【([^】]+)】/);
       if(m){
-        var w=m[1],e='',b=w.split('|');
-        if(b.length===2){w=b[0].trim();e=b[1].trim();}
-        out.push({k:'say',w:w,e:e,t:p.replace(/^【[^】]*】/,'')});
+        var w=m[1],e='',po='',b=w.split('|');
+        if(b.length>=2){w=b[0].trim();e=b[1].trim();}
+        if(b.length>=3){po=b[2].trim();}
+        out.push({k:'say',w:w,e:e,p:po,t:p.replace(/^【[^】]*】/,'')});
         return;
       }
       out.push({k:'nar',t:p});
@@ -333,7 +433,7 @@
       }
       if(b.k==='say'){
         if(buf.length){ out.push({k:'nar',items:buf}); buf=[]; }
-        out.push({k:'say',w:b.w,e:b.e,t:b.t});
+        out.push({k:'say',w:b.w,e:b.e,p:b.p,t:b.t});
       } else { buf.push(b); }
     });
     if(buf.length) out.push({k:'nar',items:buf});
@@ -372,15 +472,14 @@
           var fsrc=BASE+'owl_calm.png';
           if(fimg.getAttribute('src')!==fsrc) fimg.src=fsrc;
         } else if(on){
-          var suf=EXPR[b.e]||null;
+          var suf=resolveExpr(b.e)||null;
           if(!suf){
             var d=(typeof getAllVariables==='function')?(function(){try{var v=getAllVariables()||{};var s=v.stat_data||v;if(Array.isArray(s))s=s[0]||{};return s[w]||{};}catch(e){return {};}})():{};
-            suf=EXPR[d.表情]||'calm';
+            suf=resolveExpr(d.表情)||'calm';
           }
+          var pose=resolvePose(w, b.p, suf);
           var img=f.querySelector('img');
-          if(img.getAttribute('src')!==BASE+KEY[w]+'_'+suf+'.png'){
-            img.src=BASE+KEY[w]+'_'+suf+'.png';
-          }
+          setFig(img, w, pose, suf);
           f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop');
         }
       });
