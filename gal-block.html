@@ -264,7 +264,10 @@
     var out=[], buf=[];
     list.forEach(function(b){
       if(b.k==='opt'){
-        OPTS.push(b.t.replace(/^▸\s*/,''));
+        var ot=b.t.replace(/^▸\s*/,'');
+        // 剥掉行首 emoji / 符号，避免被图片标签扩展接管
+        ot=ot.replace(/^[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D\s]+/,'');
+        if(ot) OPTS.push(ot);
         if(buf.length){ out.push({k:'nar',items:buf}); buf=[]; }
         return;
       }
