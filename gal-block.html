@@ -206,7 +206,11 @@
 <script>
 (function(){
   var R=document.getElementById('gal-root');
-  var BASE=(location.protocol==='file:')?'tachie/':'https://testingcf.jsdelivr.net/gh/Tellccm/gal@c2fba39/gal-tachie/';
+  var CDN_LIST=['https://testingcf.jsdelivr.net/gh/Tellccm/gal@c2fba39/gal-tachie/',
+    'https://cdn.statically.io/gh/Tellccm/gal/c2fba39/gal-tachie/',
+    'https://raw.githack.com/Tellccm/gal/c2fba39/gal-tachie/',
+    'https://raw.githubusercontent.com/Tellccm/gal/c2fba39/gal-tachie/'];
+  var BASE=(location.protocol==='file:')?'tachie/':CDN_LIST[0];
   var EXPR={'平静':'calm','微笑':'smile','羞怯':'blush','慌乱':'panic','隐忍':'thinking',
     '失神':'sleepy','哭':'cry','怒':'angry','空洞':'despair','开心':'laugh','微笑2':'shysmile',
     '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
@@ -294,21 +298,31 @@
   }
   /* 图片回退链：姿势+表情 → A1+表情 → 姿势+平静 → A1+平静 */
   function setFig(img, who, pose, suf){
-    var base=BASE+KEY[who]+'_';
     img.dataset.who=KEY[who];
     img.dataset.chain=JSON.stringify([pose+'_'+suf,'A1_'+suf,pose+'_calm','A1_calm']);
     img.dataset.step='0';
+    img.dataset.cdn='0';
     img.onerror=function(){ figFallback(this); };
     img.style.visibility='';
-    var src=base+pose+'_'+suf+'.png';
+    applyFigSrc(img);
+  }
+  function applyFigSrc(img){
+    var chain=[]; try{chain=JSON.parse(img.dataset.chain||'[]');}catch(e){}
+    var s=+img.dataset.step||0, c=+img.dataset.cdn||0;
+    if(s>=chain.length){ img.style.visibility='hidden'; return; }
+    var base=(location.protocol==='file:')?BASE:CDN_LIST[c];
+    var src=base+img.dataset.who+'_'+chain[s]+'.png';
     if(img.getAttribute('src')!==src) img.src=src;
   }
   function figFallback(img){
     var chain=[]; try{chain=JSON.parse(img.dataset.chain||'[]');}catch(e){}
-    var step=(+img.dataset.step||0)+1;
-    if(step>=chain.length){ img.style.visibility='hidden'; return; }
-    img.dataset.step=String(step);
-    img.src=BASE+img.dataset.who+'_'+chain[step]+'.png';
+    var s=+img.dataset.step||0, c=+img.dataset.cdn||0;
+    var maxCdn=(location.protocol==='file:')?1:CDN_LIST.length;
+    c++;
+    if(c>=maxCdn){ c=0; s++; }
+    if(s>=chain.length){ img.style.visibility='hidden'; return; }
+    img.dataset.step=String(s); img.dataset.cdn=String(c);
+    applyFigSrc(img);
   }
 
   var beats=[], i=0, RAW_LEN=0, OPTS=[], LAST_OPTS=[];
