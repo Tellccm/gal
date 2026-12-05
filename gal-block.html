@@ -490,69 +490,44 @@
   }
 
 
-  function showChoices(force){
-    var auto = ensureOptions();          // 模型没给就补上
-    if(!OPTS.length && !force) return false;
-    var ol=CHOICE.querySelector('.ol');
-    ol.innerHTML='';
-    OPTS.forEach(function(txt,idx){
-      var b=document.createElement('button');
-      b.className='op';
-      b.style.animationDelay=(idx*70)+'ms';
-      b.textContent=txt;
-      b.addEventListener('click',function(e){
-        e.stopPropagation();
-        sendChoice(txt, b);
-      });
+  function showChoices(){
+    var got = getOptions();
+    var ol = CHOICE.querySelector('.ol');
+    ol.innerHTML = '';
+    got.list.forEach(function(txt, idx){
+      var b = document.createElement('button');
+      b.className = 'op';
+      b.style.animationDelay = (idx*70)+'ms';
+      b.textContent = txt;
+      b.addEventListener('click', function(e){ e.stopPropagation(); sendChoice(txt); });
       ol.appendChild(b);
     });
-    if(auto){
-      var hint=CHOICE.querySelector('.hint');
-      if(hint) hint.textContent='这是默认选项，也可以自己写';
-    } else {
-      var hint2=CHOICE.querySelector('.hint');
-      if(hint2) hint2.textContent='点选项直接送出，也可以自己写';
-    }
+    var hint = CHOICE.querySelector('.hint');
+    if(hint) hint.textContent = got.auto ? '这是默认选项，也可以自己写' : '点选项直接送出，也可以自己写';
     CHOICE.classList.add('on');
     setTimeout(function(){
-      var fi=CHOICE.querySelector('.fi');
-      if(fi && !OPTS.length) fi.focus();
+      var fi = CHOICE.querySelector('.fi');
+      if(fi && got.auto) fi.focus();
     }, 60);
     return true;
   }
 
-  /* ── 兜底选项：模型没给就自动补，保证永远有得选 ── */
-  function fallbackOptions(){
-    var lastWho = null, lastText = '';
-    for(var k=beats.length-1;k>=0;k--){
-      if(beats[k].k==='say'){ lastWho=beats[k].w; lastText=beats[k].t||''; break; }
-    }
-    if(!lastWho){
-      // 没有台词，翻最后一次旁白
-      for(var j=beats.length-1;j>=0;j--){
-        if(beats[j].k==='nar' && beats[j].items && beats[j].items.length){
-          lastText = beats[j].items[beats[j].items.length-1].t || '';
-          break;
-        }
-      }
-    }
-    var loc='这里';
-    try{ loc = gv('世界.地点','这里'); }catch(e){}
-    var list = [];
-    if(lastWho && KEY[lastWho] && lastWho!=='猫头鹰管理员'){
-      list.push('对'+lastWho+'开口');
-    } else {
-      list.push('开口说点什么');
-    }
-    list.push('先看清楚'+loc+'的样子');
-    list.push('退开半步，观察她们的反应');
-    return list.slice(0,3);
-  }
 
-  function ensureOptions(){
-    if(OPTS.length) return false;
-    OPTS = fallbackOptions();
-    return true;
+
+  /* 选项：模型给了用模型的，没给就用这三条。永远有得选。 */
+  function getOptions(){
+    if(OPTS.length) return { list: OPTS, auto: false };
+    var who = null;
+    for(var k=beats.length-1;k>=0;k--){
+      if(beats[k].k==='say'){ who = beats[k].w; break; }
+    }
+    var list;
+    if(who && KEY[who] && who!=='猫头鹰管理员'){
+      list = ['对'+who+'开口', '先看清楚这里', '退开半步，看看她们'];
+    } else {
+      list = ['开口说点什么', '先看清楚这里', '退开半步，看看她们'];
+    }
+    return { list: list, auto: true };
   }
 
   function hideChoices(){ if(CHOICE) CHOICE.classList.remove('on'); }
@@ -600,7 +575,7 @@
     e.stopPropagation();
     if(CHOICE.classList.contains('on')) return;
     if(i<beats.length-1){ i++; paint(); }
-    else { showChoices(true); }
+    else { showChoices(); }
   });
   if(GO) GO.addEventListener('click',function(e){
     e.stopPropagation();
@@ -617,7 +592,7 @@
     if(i<beats.length-1){ i++; paint(); }
     else {
       // 到末尾：有选项就弹，没有就提示
-      showChoices(true);
+      showChoices();
       var nx=R.querySelector('.next');
       if(nx){ nx.textContent='已到末尾'; nx.style.color='#7d786f'; }
     }
