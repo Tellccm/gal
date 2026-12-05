@@ -2,11 +2,11 @@
 <style>
 *{box-sizing:border-box}
 /* 无背景：这一层完全透明，透出下面的酒馆底色 */
-#gal-root{position:relative;width:100%;height:460px;background:transparent;overflow:hidden;
+#gal-root{position:relative;width:100%;height:var(--gal-h,620px);background:transparent;overflow:hidden;
   user-select:none;display:flex;flex-direction:column;pointer-events:auto;
   font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 
-#gal-root .stage{position:relative;flex:1;min-height:0;cursor:pointer;height:calc(460px - 2px)}
+#gal-root .stage{position:relative;flex:1;min-height:0;cursor:pointer}
 
 /* 状态条：浮在左上，不占位，不挡正文 */
 #gal-root .hud{position:absolute;left:0;top:0;z-index:8;cursor:pointer;display:flex;align-items:center;gap:11px;
@@ -78,7 +78,7 @@
 #gal-root .panel .pw.on{background:#a8302a;border-color:#a8302a;color:#fff}
 #gal-root .panel .pc{background:transparent;border:1px solid rgba(255,255,255,.2);
   color:#b8b3a8;font:inherit;font-size:9.5px;letter-spacing:.12em;padding:2px 9px;cursor:pointer}
-#gal-root .panel .pb{display:grid;grid-template-columns:1fr 1fr 150px;gap:16px;height:calc(100% - 46px)}
+#gal-root .panel .pb{display:grid;grid-template-columns:1fr 1fr 210px;gap:16px;height:calc(100% - 46px)}
 #gal-root .panel .pg{display:flex;flex-direction:column;gap:11px}
 #gal-root .panel .gp .lb{display:flex;justify-content:space-between;align-items:baseline;
   font-size:9.5px;letter-spacing:.16em;color:#8d8880;margin-bottom:3px}
@@ -96,7 +96,7 @@
 #gal-root .panel .rw{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#c9c4ba;line-height:1.75}
 #gal-root .panel .rw b{font-weight:400;color:#efece4}
 #gal-root .panel .pp{display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
-#gal-root .panel .pp img{height:96%;width:auto;display:block}
+#gal-root .panel .pp img{height:100%;width:auto;max-width:100%;object-fit:contain;display:block}
 
 /* ── 选项层：走到末尾才出现 ── */
 #gal-root .choice{position:absolute;inset:0;z-index:14;display:none;
@@ -129,9 +129,18 @@
   transition:background .16s}
 #gal-root .choice .fs:hover{background:#c23a32}
 
-/* 底部进度：细线 */
-#gal-root .track{flex:none;height:2px;background:rgba(255,255,255,.08);position:relative}
-#gal-root .track i{position:absolute;left:0;top:0;bottom:0;background:#a8302a;transition:width .3s}
+/* 底部工具条：可前进可回退 */
+#gal-root .tools{flex:none;height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;
+  background:rgba(0,0,0,.55);border-top:1px solid rgba(255,255,255,.1)}
+#gal-root .tools button{background:transparent;border:1px solid rgba(255,255,255,.22);
+  color:#b8b3a8;font:inherit;font-size:10.5px;letter-spacing:.1em;padding:3px 11px;cursor:pointer;
+  white-space:nowrap;transition:background .15s,color .15s}
+#gal-root .tools button:hover:not(:disabled){background:#a8302a;border-color:#a8302a;color:#fff}
+#gal-root .tools button:disabled{opacity:.3;cursor:default}
+#gal-root .tools .pos{font-family:"Cascadia Mono",Consolas,monospace;font-size:10px;color:#7d786f;
+  letter-spacing:.06em;min-width:96px;text-align:center}
+#gal-root .tools .bar{flex:1;height:3px;background:rgba(255,255,255,.1);position:relative;margin:0 4px}
+#gal-root .tools .bar i{position:absolute;left:0;top:0;bottom:0;background:#a8302a;transition:width .25s}
 </style>
 
 <div class="stage">
@@ -181,7 +190,13 @@
     <div class="cnt"></div>
   </div>
 </div>
-<div class="track"><i style="width:0%"></i></div>
+<div class="tools">
+  <button class="pv">◀ 上一句</button>
+  <button class="nx">下一句 ▶</button>
+  <div class="bar"><i style="width:0%"></i></div>
+  <span class="pos">0 / 0</span>
+  <button class="go">回看楼层</button>
+</div>
 
 <script>
 (function(){
@@ -306,8 +321,14 @@
     }
 
     nar.scrollTop = 0;
-    R.querySelector('.cnt').textContent=(i+1)+' / '+beats.length+'  ·  '+RAW_LEN+'字';
-    R.querySelector('.track i').style.width=((i+1)/beats.length*100).toFixed(1)+'%';
+    var pos=(i+1)+' / '+beats.length;
+    R.querySelector('.cnt').textContent=pos;
+    var tb=R.querySelector('.tools .pos'), tbBar=R.querySelector('.tools .bar i');
+    if(tb) tb.textContent=pos;
+    if(tbBar) tbBar.style.width=((i+1)/beats.length*100).toFixed(1)+'%';
+    var pv=R.querySelector('.tools .pv'), nx=R.querySelector('.tools .nx');
+    if(pv) pv.disabled = (i<=0);
+    if(nx) nx.disabled = (i>=beats.length-1);
     R.querySelector('.next').textContent = (i<beats.length-1) ? '▼' : 'END';
   }
 
@@ -451,6 +472,24 @@
     FI.addEventListener('click',function(e){ e.stopPropagation(); });
   }
 
+  var PV=R.querySelector('.tools .pv'), NX=R.querySelector('.tools .nx'), GO=R.querySelector('.tools .go');
+  if(PV) PV.addEventListener('click',function(e){ e.stopPropagation(); if(i>0){ i--; paint(); } });
+  if(NX) NX.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(CHOICE.classList.contains('on')) return;
+    if(i<beats.length-1){ i++; paint(); }
+    else { showChoices(true); }
+  });
+  if(GO) GO.addEventListener('click',function(e){
+    e.stopPropagation();
+    // 回看楼层：滚到上一条消息
+    try{
+      var id=getCurrentMessageId();
+      var prev=window.parent.document.querySelector('.mes[mesid="'+(id-1)+'"]');
+      if(prev){ prev.scrollIntoView({behavior:'smooth',block:'center'}); }
+    }catch(err){}
+  });
+
   R.querySelector('.stage').addEventListener('click',function(){
     if(CHOICE.classList.contains('on')) return;   // 选项层开着时不翻页
     if(i<beats.length-1){ i++; paint(); }
@@ -475,14 +514,23 @@
     paint();
   }
 
-  // 先钉死 iframe 高度，避免 100% 在内容撑开的 iframe 里塌成 0
-  try{
-    if(window.frameElement){
-      window.frameElement.style.height='460px';
-      window.frameElement.style.minHeight='460px';
-      window.frameElement.style.display='block';
-    }
-  }catch(e){}
+  // 高度按视口算：占父窗口 68%，上下限 480~760
+  function fitHeight(){
+    var vh = 900;
+    try{ vh = window.parent.innerHeight || window.parent.document.documentElement.clientHeight || 900; }catch(e){}
+    var h = Math.round(vh * 0.68);
+    h = Math.max(480, Math.min(760, h));
+    R.style.setProperty('--gal-h', h + 'px');
+    try{
+      if(window.frameElement){
+        window.frameElement.style.height = h + 'px';
+        window.frameElement.style.minHeight = h + 'px';
+        window.frameElement.style.display = 'block';
+      }
+    }catch(e){}
+  }
+  fitHeight();
+  try{ window.parent.addEventListener('resize', fitHeight); }catch(e){}
   try{ R.style.display='flex'; }catch(e){}
 
   // 直接读本楼层正文
