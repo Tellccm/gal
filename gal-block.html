@@ -514,20 +514,9 @@
 
 
 
-  /* 选项：模型给了用模型的，没给就用这三条。永远有得选。 */
+  /* 选项：只认模型写的。没有就不显示选项按钮，只留输入框。 */
   function getOptions(){
-    if(OPTS.length) return { list: OPTS, auto: false };
-    var who = null;
-    for(var k=beats.length-1;k>=0;k--){
-      if(beats[k].k==='say'){ who = beats[k].w; break; }
-    }
-    var list;
-    if(who && KEY[who] && who!=='猫头鹰管理员'){
-      list = ['对'+who+'开口', '先看清楚这里', '退开半步，看看她们'];
-    } else {
-      list = ['开口说点什么', '先看清楚这里', '退开半步，看看她们'];
-    }
-    return { list: list, auto: true };
+    return { list: OPTS.slice(), auto: false };
   }
 
   function hideChoices(){ if(CHOICE) CHOICE.classList.remove('on'); }
